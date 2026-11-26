@@ -1,6 +1,7 @@
 import { medicationDescription } from './medication-request-contract.mjs';
 const $ = id => document.getElementById(id);
 const titles = { refill:'Refill a medicine', pharmacy:'Pharmacy problem', question:'Medicine question', side:'Report a side effect', change:'Ask about changing a medicine' };
+const fromCheckIn = location.hash === '#check-in-refill';
 let type = '', payload = null, key = null, busy = false;
 let medicationList = [];
 function selectedMedication() { return medicationList.find(m => m.refill?.reference === $('medicine-reference').value); }
@@ -27,7 +28,7 @@ $('signout').onclick = () => { sessionStorage.removeItem('bhw_pt_session'); sess
 $('request-form').onsubmit = event => {
   event.preventDefault();
   const selected = selectedMedication();
-  const next = { type, medication: selected ? medicationDescription(selected) : $('medicine').value.trim(),
+  const next = { type, fromCheckIn, medication: selected ? medicationDescription(selected) : $('medicine').value.trim(),
     ...(selected ? { medicationReference: selected.refill.reference, medicationVersion: selected.refill.version } : {}),
     remaining:$('remaining').value.trim(), pharmacy:$('pharmacy').value.trim(), message:$('message').value.trim() };
   if (!next.medication || !next.message || (!selected && $('medicine-reference').value !== 'unlisted')) { $('status').textContent = 'Choose the medicine and tell us what you need.'; return; }
@@ -65,6 +66,8 @@ async function start() {
     const requested = new URLSearchParams(location.search).get('medication');
     if (requested && medicationList.some(med => med.refill.reference === requested)) {
       type = 'refill'; $('request-title').textContent = titles[type]; $('medicine-reference').value = requested; updateMedication(); show('details');
+    } else if (fromCheckIn) {
+      document.querySelector('[data-type=refill]').click();
     }
   } catch(error) { $('status').textContent = `${error.message} You can refresh to try again or call the office.`; }
 }

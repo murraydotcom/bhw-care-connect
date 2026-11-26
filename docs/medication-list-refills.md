@@ -9,3 +9,7 @@ The existing review, manual-notification and idempotency boundaries remain. A re
 Requires the companion Health Core update. Its `PATIENT_MEDICATION_REFILL_LINK_ENABLED` setting defaults off. After explicit approval, first verify the combined services using BHW0000 with `SYNTHETIC_ONLY=true`. Production and real-patient activation require a separate decision.
 
 Run: `node --test test/care-card-requests.test.mjs test/patient-portal-cloud.test.mjs test/medication-refill-links.test.mjs`.
+
+## November 26 source refresh
+
+Reconciled the newer Check In refill entry/source label with the existing medication reference/version contract. Check In still opens the refill form without sending anything; medication cards still preselect the exact reference. Empty lists keep the explicitly patient-reported route. Server-side current-list rejection and manual-notification boundaries remain intact. Node controller tests use a synthetic DOM and mocked transport; they are not browser acceptance or deployed Health Core/CrewOS persistence evidence. The Health Core companion must be refreshed and the isolated paired journey completed before release.
