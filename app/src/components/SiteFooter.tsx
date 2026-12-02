@@ -1,5 +1,6 @@
 import { skylineTagline } from '../assets'
 import { CONTACT } from '../data/contact'
+import { legalHref } from '../data/legal'
 import { PROGRAMS } from '../data/programs'
 import styles from './SiteFooter.module.css'
 
@@ -14,20 +15,21 @@ const CARE_LINKS: { label: string; href: string }[] = [
 const PATIENT_LINKS: { label: string; href: string }[] = [
   { label: 'Personal Health Blueprint', href: CONTACT.blueprintUrl },
   { label: 'New patient forms', href: '#/new-patients' },
-  { label: 'Billing & insurance', href: '#' },
-  { label: 'Good Faith Estimate', href: '#' },
-  { label: 'Request your records', href: '#' },
+  { label: 'Billing & insurance', href: '#/new-patients' },
+  { label: 'Good Faith Estimate', href: legalHref('good-faith-estimate') },
+  { label: 'Request your records', href: legalHref('request-records') },
 ]
 
-const LEGAL_LINKS = [
-  'Privacy Policy',
-  'Notice of Privacy Practices (HIPAA)',
-  'Terms of Use',
-  'Accessibility Statement',
-  'Nondiscrimination & Language Assistance',
-  'Patient Rights & Responsibilities',
-  'Affiliate disclosure',
-  'Cookie preferences',
+// Pages still waiting on their wording keep href "#" until BHW supplies it.
+const LEGAL_LINKS: { label: string; href: string }[] = [
+  { label: 'Privacy Policy', href: legalHref('privacy') },
+  { label: 'Notice of Privacy Practices (HIPAA)', href: legalHref('notice-of-privacy-practices') },
+  { label: 'Terms of Use', href: '#' },
+  { label: 'Accessibility Statement', href: '#' },
+  { label: 'Nondiscrimination & Language Assistance', href: legalHref('nondiscrimination') },
+  { label: 'Patient Rights & Responsibilities', href: legalHref('patient-rights') },
+  { label: 'Affiliate disclosure', href: '#' },
+  { label: 'Cookie preferences', href: legalHref('privacy', 'cookies') },
 ]
 
 interface SiteFooterProps {
@@ -76,8 +78,8 @@ export function SiteFooter({ onOpenResources }: SiteFooterProps) {
 
         <div className={styles.legalColumn}>
           <p className={`${styles.columnHead} ${styles.legalHead}`}>Legal</p>
-          {LEGAL_LINKS.map((label) => (
-            <a className={styles.link} href="#" key={label}>
+          {LEGAL_LINKS.map(({ label, href }) => (
+            <a className={styles.link} href={href} key={label}>
               {label}
             </a>
           ))}
