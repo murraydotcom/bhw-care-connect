@@ -11,6 +11,8 @@ export interface ContactDetails {
   phone: string
   phoneHref: string
   fax: string
+  afterHoursPhone: string
+  afterHoursPhoneHref: string
   hours: string
   frontDeskHours: string
   openStatus: string
@@ -32,6 +34,9 @@ export const CONTACT: ContactDetails = {
   phone: '443.762.5343',
   phoneHref: 'tel:+14437625343',
   fax: '833.258.3941',
+  /** The BHW Urgent Line, for patients after office hours. */
+  afterHoursPhone: '240.936.8216',
+  afterHoursPhoneHref: 'tel:+12409368216',
   hours: 'Mon–Fri 9:30–4:00',
   frontDeskHours: '9:30–4:00',
   /**

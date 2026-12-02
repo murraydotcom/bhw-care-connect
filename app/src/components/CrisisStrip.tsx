@@ -13,9 +13,8 @@ export function CrisisStrip({ variant }: CrisisStripProps) {
       {variant === 'hub' ? (
         <p className={styles.text}>
           <strong>Crisis or emergency:</strong> call 911, or {CONTACT.crisisLine} for the Suicide
-          &amp; Crisis Lifeline. After hours, call{' '}
-          <a href={CONTACT.phoneHref}>{CONTACT.phone}</a> and press 1 — that pages the on-call
-          clinician, not a voicemail box.
+          &amp; Crisis Lifeline. After hours, call the BHW Urgent Line at{' '}
+          <a href={CONTACT.afterHoursPhoneHref}>{CONTACT.afterHoursPhone}</a>.
         </p>
       ) : (
         <p className={styles.text}>

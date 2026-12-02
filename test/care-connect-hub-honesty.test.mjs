@@ -22,6 +22,7 @@ test("office status follows the posted hours in Baltimore time", async () => {
   assert.equal(at("2026-07-06T20:15:00Z"), "Closed now · opens tomorrow 9:30"); // Mon 4:15 PM EDT
   const { CONTACT } = await import("../app/src/data/contact.ts");
   assert.equal(CONTACT.hours, "Mon–Fri 9:30–4:00"); // New Patient Packet hours
+  assert.equal(CONTACT.afterHoursPhoneHref, "tel:+12409368216"); // BHW Urgent Line
 });
 
 test("program links never point at the legacy design-prototype pages when the secure portal is on", async () => {
