@@ -52,6 +52,11 @@ test("the notice keeps its effective date, Part 2 section and CRISP opt-out", as
   assert.match(text, /1-877-696-6775/);
 });
 
+test("the nondiscrimination page names the civil rights coordinator", async () => {
+  const { LEGAL_PAGES } = await import("../app/src/data/legal.ts");
+  assert.match(JSON.stringify(LEGAL_PAGES.nondiscrimination), /Civil Rights Coordinator, Margaret Wilkins/);
+});
+
 test("the router recognizes the legal pages", async () => {
   const route = await read("../app/src/lib/useHashRoute.ts");
   assert.match(route, /if \(isLegalSlug\(slug\)\) return slug/);

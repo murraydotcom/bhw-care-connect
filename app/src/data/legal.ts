@@ -316,7 +316,7 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
       {
         heading: 'If you think we treated you unfairly',
         paragraphs: [
-          `If you believe we failed to provide these services or discriminated against you, you can file a grievance with us: ${OFFICE}. Phone ${PHONE}. Fax ${CONTACT.fax}. You can file in person, by mail, or by fax. If you need help filing, we will help you.`,
+          `If you believe we failed to provide these services or discriminated against you, you can file a grievance with our Civil Rights Coordinator, Margaret Wilkins: ${OFFICE}. Phone ${PHONE}. Fax ${CONTACT.fax}. You can file in person, by mail, or by fax. If you need help filing, we will help you.`,
           'You can also file a civil rights complaint with the U.S. Department of Health and Human Services, Office for Civil Rights, online at ocrportal.hhs.gov, by mail at 200 Independence Avenue S.W., Washington, D.C. 20201, or by phone at 1-800-368-1019 (TDD 800-537-7697).',
         ],
       },

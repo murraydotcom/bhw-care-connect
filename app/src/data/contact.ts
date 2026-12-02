@@ -32,8 +32,8 @@ export const CONTACT: ContactDetails = {
   phone: '443.762.5343',
   phoneHref: 'tel:+14437625343',
   fax: '833.258.3941',
-  hours: 'Mon–Thu 8:30–5:00 · Fri 8:30–1:00',
-  frontDeskHours: '8:30–4:30',
+  hours: 'Mon–Fri 9:30–4:00',
+  frontDeskHours: '9:30–4:00',
   /**
    * Shown in the masthead status pill. Worked out from the posted hours in
    * Baltimore time (see officeStatus below) unless CrewHQ publishes its own
@@ -65,12 +65,14 @@ export function programPageUrl(portalId: string, legacyHref: string): string {
 }
 
 /** Posted office hours, Baltimore time. Day 0 is Sunday; times are minutes after midnight. */
+/** Matches the New Patient Packet: Monday to Friday, 9:30 AM to 4:00 PM. */
+const WEEKDAY: [number, number] = [9 * 60 + 30, 16 * 60]
 const OFFICE_HOURS: Record<number, [number, number] | undefined> = {
-  1: [8 * 60 + 30, 17 * 60],
-  2: [8 * 60 + 30, 17 * 60],
-  3: [8 * 60 + 30, 17 * 60],
-  4: [8 * 60 + 30, 17 * 60],
-  5: [8 * 60 + 30, 13 * 60],
+  1: WEEKDAY,
+  2: WEEKDAY,
+  3: WEEKDAY,
+  4: WEEKDAY,
+  5: WEEKDAY,
 }
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -81,7 +83,7 @@ function clock(minutes: number): string {
   return m ? `${h12}:${String(m).padStart(2, '0')}` : `${h12}:00`
 }
 
-/** "Open now · until 5:00", "Opens today at 8:30" or "Closed now · opens Mon 8:30". */
+/** "Open now · until 4:00", "Opens today at 9:30" or "Closed now · opens Mon 9:30". */
 export function officeStatus(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
