@@ -69,6 +69,40 @@ function previewHealthBlueprint() {
       ],
     },
     healthBlueprint: {
+      // Provider-picked body-map areas, signed with the Blueprint. Made-up test values only.
+      bodyMap: {
+        version: 1,
+        areas: [
+          {
+            areaId: "pancreas",
+            side: "both",
+            label: "Pancreas",
+            goal: "Bring your A1c under 5.7% by your spring recheck.",
+            labs: [
+              { testName: "Hemoglobin A1c", value: 6.1, valueText: "", unit: "%", collectedAt: "2026-11-20", status: "needs-support", target: "Under 5.7%" },
+              { testName: "Fasting glucose", value: 104, valueText: "", unit: "mg/dL", collectedAt: "2026-11-20", status: "needs-support", target: "70 to 99 mg/dL" },
+            ],
+          },
+          {
+            areaId: "heart",
+            side: "both",
+            label: "Heart",
+            goal: "Lower your LDL with food and movement changes before your next lab draw.",
+            labs: [
+              { testName: "LDL cholesterol", value: 142, valueText: "", unit: "mg/dL", collectedAt: "2026-11-20", status: "needs-support", target: "Under 100 mg/dL" },
+            ],
+          },
+          {
+            areaId: "knees",
+            side: "left",
+            label: "Left knee",
+            goal: "Walk 10 minutes after lunch without knee pain.",
+            labs: [
+              { testName: "Vitamin D, 25-hydroxy", value: 24, valueText: "", unit: "ng/mL", collectedAt: "2026-11-20", status: "needs-support", target: "50 to 80 ng/mL" },
+            ],
+          },
+        ],
+      },
       topPriorities: [
         { rank: 1, title: "Keep blood pressure in the shared target range", detail: "Use the clinician-reviewed home-reading technique and bring the trend to follow-up." },
         { rank: 2, title: "Build movement gradually", detail: "Advance only after the current interval is tolerated within the shared symptom limit." },
@@ -327,21 +361,7 @@ export function previewDashboard() {
           intervention: "Continue trend review with blood pressure and medication monitoring.",
           destination: "lab",
         },
-        // Provider-picked dots: the provider chose the body area, the labs to
-        // watch and the goal at Blueprint sign-off. Made-up test values only.
-        {
-          id: "provider-dot-blood-sugar",
-          reviewStatus: "approved",
-          visibleToPatient: true,
-          kind: "lab",
-          label: "Blood sugar control",
-          status: "monitoring",
-          primarySystemId: "endocrine",
-          bodyAreaId: "pancreas-endocrine",
-          watchedLabs: [
-            { name: "Hemoglobin A1c", value: "6.1", unit: "%", collectedOn: "2026-11-20", goal: "Under 5.7%" },
-            { name: "Fasting glucose", value: "104", unit: "mg/dL", collectedOn: "2026-11-20", goal: "70 to 99 mg/dL" },
-          ],
+      ],
           goal: "Bring your A1c under 5.7% by your spring recheck.",
           providerNote: "Test patient example. Your provider picked this area and these labs.",
           destination: "lab",

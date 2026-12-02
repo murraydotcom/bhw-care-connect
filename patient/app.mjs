@@ -1,7 +1,7 @@
 import { mountPatientMessages } from './messages.mjs?v=messaging-2';
 import { returnedLabPanels, renderVisitSummaries } from './visit-handoffs.mjs?v=handoffs-1';
 import { renderBlueprintTasks } from './blueprint-tasks.mjs';
-import { areaPicturePosition, bodyAreaFor, findBodyArea, patientWatchedLabs, picturePointToLayer } from "./body-areas.mjs?v=provider-dots-1";
+import { areaPicturePosition, bodyMapDots, findBodyArea, patientWatchedLabs, picturePointToLayer } from "./body-areas.mjs?v=provider-dots-2";
 import { getProgramSystemContext, resolveProgramId, visiblePrograms, visibleSystems } from "./page-registry.mjs?v=interactive-atlas-1";
 import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, previewDashboard } from "./portal-data.mjs?v=interactive-atlas-1";
 import {
@@ -848,8 +848,9 @@ function renderPrograms(dashboard) {
 
 function approvedBlueprintMappings() {
   const mapping = currentDashboard?.blueprintMapping;
-  if (!mapping || !["clinician-reviewed", "completed", "approved", "ready-to-share"].includes(mapping.status)) return [];
-  return (mapping.items || []).filter((item) => item?.visibleToPatient !== false && ["approved", "clinician-reviewed", "shared"].includes(item?.reviewStatus));
+  const providerDots = bodyMapDots(releasedHealthBlueprint(currentDashboard?.healthBlueprint));
+  if (!mapping || !["clinician-reviewed", "completed", "approved", "ready-to-share"].includes(mapping.status)) return providerDots;
+  return [...providerDots, ...(mapping.items || [])].filter((item) => item?.visibleToPatient !== false && ["approved", "clinician-reviewed", "shared"].includes(item?.reviewStatus));
 }
 
 function mappingMatches(item, systemId, programId) {
@@ -877,7 +878,10 @@ function populateInsight(target, item) {
   head.append(node("span", "insight-eyebrow", item.kind || "Blueprint connection"), node("span", "chip", formatStatus(item.status || "shared")));
   target.append(head, node("h4", "", item.label));
   const area = item.bodyAreaId ? findBodyArea(item.bodyAreaId) : null;
-  if (area) target.append(node("p", "insight-area", `Area: ${area.label}`));
+  if (area) {
+    const side = area.paired && ["left", "right"].includes(item.bodySide) ? `${item.bodySide} side` : "";
+    target.append(node("p", "insight-area", `Area: ${area.label}${side ? `, ${side}` : ""}`));
+  }
   const labs = patientWatchedLabs(item.watchedLabs);
   if (labs.length) {
     const block = node("div", "insight-labs");
@@ -975,12 +979,12 @@ function pictureFileName(source) {
 
 // Places a provider-picked dot by its named body area on the picture that is
 // showing. Returns null when this picture has no spot for that area.
-function areaLayerPosition(areaId, systemId) {
-  const area = bodyAreaFor(systemId, areaId);
+function areaLayerPosition(areaId, systemId, side = "both") {
+  const area = findBodyArea(areaId);
   const system = sharedSystems.find((entry) => entry.id === systemId);
   if (!area || !system) return null;
   const asset = systemAsset(system);
-  const onPicture = areaPicturePosition(asset, area.id);
+  const onPicture = areaPicturePosition(asset, area.id, side);
   if (!onPicture) return null;
   const image = $("active-system-image");
   const layer = $("atlas-callouts");
@@ -999,7 +1003,7 @@ function placeAreaMarkers() {
   const system = sharedSystems.find((entry) => entry.id === activeSystemId);
   if (!system) return;
   document.querySelectorAll(".atlas-callout[data-area-id]").forEach((marker) => {
-    const position = areaLayerPosition(marker.dataset.areaId, system.id);
+    const position = areaLayerPosition(marker.dataset.areaId, system.id, marker.dataset.areaSide);
     if (!position || position.pending) {
       marker.hidden = true;
       return;
@@ -1013,7 +1017,7 @@ function placeAreaMarkers() {
 
 function mappingPosition(item, systemId) {
   if (item.bodyAreaId) {
-    const areaPosition = areaLayerPosition(item.bodyAreaId, systemId);
+    const areaPosition = areaLayerPosition(item.bodyAreaId, systemId, item.bodySide);
     if (areaPosition) return areaPosition;
   }
   const position = item.markers?.[systemId] || item.marker;
@@ -1037,6 +1041,7 @@ function renderSystemMappings(system) {
     marker.dataset.mappingId = item.id;
     if (position.areaId) {
       marker.dataset.areaId = position.areaId;
+      marker.dataset.areaSide = item.bodySide || "both";
       marker.hidden = Boolean(position.pending);
     }
     marker.setAttribute("aria-label", `${item.label}: open Blueprint connection`);

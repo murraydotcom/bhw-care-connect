@@ -1,152 +1,128 @@
-// Fixed list of body areas a provider can pick for a Health Blueprint dot.
+// Body areas a provider can pick for the Health Blueprint body map.
 //
-// The provider picks a named area at Blueprint sign-off (Cell Up / Health Core).
-// The signed, released Blueprint carries only the area id. myBHW looks the id up
-// here and places the dot on whichever body picture is showing, so providers
-// never type coordinates and a picture can be redrawn without re-signing plans.
+// The provider picks named areas at Blueprint sign-off in Cell Up. Health Core
+// sends only signed, released areas, inside the released Blueprint at
+// healthBlueprint.bodyMap (schema bhw.patient-health-blueprint.v1). The area id
+// list is shared with Health Core; myBHW owns where each area sits on each body
+// picture, so providers never type coordinates and a picture can be redrawn
+// without re-signing a plan.
 //
-// Picture coordinates are percentages of the picture itself (0,0 = top-left of
-// the image file, 100,100 = bottom-right), measured on the files in
-// patient/assets. Left and right are as the viewer sees the picture, so the
-// patient's left side is on the viewer's right.
+// Picture spots are percentages of the picture itself (0,0 = top-left of the
+// image file). For paired areas every stored spot is the patient's RIGHT side:
+// the viewer's left on a front view, the viewer's right on the back view. The
+// patient's left side is drawn by mirroring the spot.
 
-const area = (id, label) => Object.freeze({ id, label });
+import { CORE_SYSTEM_IDS } from "./page-registry.mjs";
 
-export const BODY_AREAS = Object.freeze({
-  cardiovascular: Object.freeze([
-    area("heart", "Heart"),
-    area("aorta-chest", "Main artery in the chest"),
-    area("carotid-neck", "Neck arteries"),
-    area("brain-circulation", "Blood flow to the brain"),
-    area("abdominal-aorta", "Main artery in the belly"),
-    area("legs-circulation", "Leg circulation"),
-  ]),
-  respiratory: Object.freeze([
-    area("upper-airway", "Nose and throat"),
-    area("trachea", "Windpipe"),
-    area("right-lung", "Right lung"),
-    area("left-lung", "Left lung"),
-    area("diaphragm", "Breathing muscle (diaphragm)"),
-  ]),
-  digestive: Object.freeze([
-    area("liver", "Liver"),
-    area("stomach", "Stomach"),
-    area("pancreas-digestive", "Pancreas"),
-    area("small-intestine", "Small intestine"),
-    area("colon", "Large intestine"),
-  ]),
-  neurological: Object.freeze([
-    area("brain", "Brain"),
-    area("brainstem", "Brainstem"),
-    area("spinal-cord", "Spinal cord"),
-    area("peripheral-nerves-arms", "Nerves in the arms and hands"),
-    area("peripheral-nerves-legs", "Nerves in the legs and feet"),
-  ]),
-  endocrine: Object.freeze([
-    area("pituitary", "Pituitary gland"),
-    area("thyroid", "Thyroid"),
-    area("adrenals", "Adrenal glands"),
-    area("pancreas-endocrine", "Pancreas (blood sugar)"),
-    area("reproductive-glands", "Reproductive glands"),
-  ]),
-  "immune-lymphatic": Object.freeze([
-    area("neck-lymph-nodes", "Neck lymph nodes"),
-    area("thymus", "Thymus"),
-    area("spleen", "Spleen"),
-    area("armpit-lymph-nodes", "Underarm lymph nodes"),
-    area("groin-lymph-nodes", "Groin lymph nodes"),
-    area("bone-marrow", "Bone marrow"),
-  ]),
-  musculoskeletal: Object.freeze([
-    area("spine", "Spine"),
-    area("shoulders", "Shoulders"),
-    area("hips", "Hips"),
-    area("knees", "Knees"),
-    area("hands-wrists", "Hands and wrists"),
-    area("feet-ankles", "Feet and ankles"),
-  ]),
-});
+const area = (id, label, systemIds, { paired = false } = {}) => Object.freeze({ id, label, systemIds: Object.freeze(systemIds), paired });
+
+// systemIds[0] is the system the area is listed under first; the area is also
+// listed under the other systems named. whole-body is listed everywhere.
+export const BODY_AREAS = Object.freeze([
+  area("brain", "Brain", ["neurological"]),
+  area("eyes", "Eyes", ["neurological"], { paired: true }),
+  area("ears", "Ears", ["neurological"], { paired: true }),
+  area("mouth", "Mouth", ["digestive"]),
+  area("throat", "Throat", ["respiratory", "digestive"]),
+  area("thyroid", "Thyroid", ["endocrine"]),
+  area("lungs", "Lungs", ["respiratory"], { paired: true }),
+  area("heart", "Heart", ["cardiovascular"]),
+  area("breasts", "Breasts", ["endocrine", "immune-lymphatic"], { paired: true }),
+  area("stomach", "Stomach", ["digestive"]),
+  area("liver", "Liver", ["digestive"]),
+  area("gallbladder", "Gallbladder", ["digestive"]),
+  area("pancreas", "Pancreas", ["endocrine", "digestive"]),
+  area("gut", "Gut", ["digestive"]),
+  area("kidneys", "Kidneys", ["renal-urinary", "cardiovascular"], { paired: true }),
+  area("adrenals", "Adrenal glands", ["endocrine"], { paired: true }),
+  area("bladder", "Bladder", ["renal-urinary", "cardiovascular"]),
+  area("reproductive", "Reproductive organs", ["endocrine"]),
+  area("skin", "Skin", ["immune-lymphatic"]),
+  area("blood-vessels", "Blood vessels", ["cardiovascular"]),
+  area("blood", "Blood", ["cardiovascular", "immune-lymphatic"]),
+  area("bones", "Bones", ["musculoskeletal"]),
+  area("spine", "Spine", ["musculoskeletal", "neurological"]),
+  area("shoulders", "Shoulders", ["musculoskeletal"], { paired: true }),
+  area("hips", "Hips", ["musculoskeletal"], { paired: true }),
+  area("knees", "Knees", ["musculoskeletal"], { paired: true }),
+  area("hands", "Hands", ["musculoskeletal"], { paired: true }),
+  area("feet", "Feet", ["musculoskeletal"], { paired: true }),
+  area("muscles", "Muscles", ["musculoskeletal"]),
+  area("nerves", "Nerves", ["neurological"]),
+  area("immune-system", "Immune system", ["immune-lymphatic"]),
+  area("whole-body", "Whole body", [...CORE_SYSTEM_IDS]),
+]);
 
 const point = (x, y) => Object.freeze({ x, y });
 
 // Where each area sits on each body picture, in percent of the picture.
+// An area missing from a picture is listed under that system but not drawn.
 export const AREA_PICTURE_POSITIONS = Object.freeze({
   "system-cardiovascular-cutout-v1.png": Object.freeze({
     heart: point(51, 26),
-    "aorta-chest": point(50, 17),
-    "carotid-neck": point(47, 13),
-    "brain-circulation": point(50, 4),
-    "abdominal-aorta": point(50, 38),
-    "legs-circulation": point(38, 70),
+    "blood-vessels": point(50, 38),
+    blood: point(62, 36),
+    kidneys: point(44, 36),
+    bladder: point(50, 47),
   }),
   "system-respiratory-v1.png": Object.freeze({
-    "upper-airway": point(50, 9),
-    trachea: point(50, 17),
-    "right-lung": point(43, 29),
-    "left-lung": point(57, 29),
-    diaphragm: point(50, 38),
+    throat: point(50, 12),
+    lungs: point(43, 29),
   }),
   "system-digestive-v1.png": Object.freeze({
-    liver: point(44, 33),
+    mouth: point(50, 11),
+    throat: point(50, 15),
     stomach: point(54, 33),
-    "pancreas-digestive": point(51, 39),
-    "small-intestine": point(49, 47),
-    colon: point(57, 45),
+    liver: point(44, 33),
+    gallbladder: point(46, 37),
+    pancreas: point(51, 39),
+    gut: point(49, 47),
   }),
   "system-neurological-v1.png": Object.freeze({
     brain: point(50, 3),
-    brainstem: point(50, 9),
-    "spinal-cord": point(50, 30),
-    "peripheral-nerves-arms": point(34, 43),
-    "peripheral-nerves-legs": point(44, 72),
+    eyes: point(48, 7),
+    ears: point(46.5, 8),
+    spine: point(50, 30),
+    nerves: point(34, 43),
   }),
   "system-endocrine-v1.png": Object.freeze({
-    pituitary: point(50, 6),
     thyroid: point(50, 17),
+    breasts: point(43, 25),
     adrenals: point(46, 37),
-    "pancreas-endocrine": point(51, 41),
-    "reproductive-glands": point(50, 53),
+    pancreas: point(51, 41),
+    reproductive: point(50, 53),
   }),
   "system-immune-lymphatic-v1.png": Object.freeze({
-    "neck-lymph-nodes": point(46, 13),
-    thymus: point(51, 24),
-    spleen: point(56, 35),
-    "armpit-lymph-nodes": point(41, 21),
-    "groin-lymph-nodes": point(45, 51),
-    "bone-marrow": point(43, 60),
+    "immune-system": point(51, 24),
+    breasts: point(43, 25),
+    blood: point(43, 60),
+    skin: point(35, 40),
   }),
   "system-musculoskeletal-v1.png": Object.freeze({
     spine: point(49, 37),
     shoulders: point(40, 20),
     hips: point(45, 49),
     knees: point(44, 70),
-    "hands-wrists": point(32, 52),
-    "feet-ankles": point(43, 95),
+    hands: point(32, 52),
+    feet: point(43, 95),
+    bones: point(44, 60),
+    muscles: point(56, 60),
   }),
+  // Back view: the patient's right side is on the viewer's right.
   "system-musculoskeletal-posterior-v1.png": Object.freeze({
     spine: point(49, 30),
-    shoulders: point(41, 22),
-    hips: point(44, 48),
-    knees: point(42, 70),
-    "hands-wrists": point(30, 51),
-    "feet-ankles": point(42, 93),
+    shoulders: point(59, 22),
+    hips: point(56, 48),
+    knees: point(58, 70),
+    hands: point(70, 51),
+    feet: point(58, 93),
+    bones: point(42, 60),
+    muscles: point(56, 60),
   }),
 });
 
-export function bodyAreasFor(systemId) {
-  return BODY_AREAS[systemId] || [];
-}
-
-export function bodyAreaFor(systemId, areaId) {
-  return bodyAreasFor(systemId).find((entry) => entry.id === areaId) || null;
-}
-
 export function findBodyArea(areaId) {
-  for (const [systemId, areas] of Object.entries(BODY_AREAS)) {
-    const match = areas.find((entry) => entry.id === areaId);
-    if (match) return { systemId, ...match };
-  }
-  return null;
+  return BODY_AREAS.find((entry) => entry.id === areaId) || null;
 }
 
 function assetFileName(asset) {
@@ -154,11 +130,14 @@ function assetFileName(asset) {
 }
 
 // Where a named area sits on the picture that is showing, or null when that
-// picture has no position for it (the dot is then listed but not drawn).
-export function areaPicturePosition(asset, areaId) {
+// picture has no spot for it. side is "left", "right" or "both" (the patient's
+// side); a single dot is drawn for "both".
+export function areaPicturePosition(asset, areaId, side = "both") {
   const positions = AREA_PICTURE_POSITIONS[assetFileName(asset)];
   const position = positions?.[areaId];
-  return position ? { x: position.x, y: position.y } : null;
+  if (!position) return null;
+  const mirror = Boolean(findBodyArea(areaId)?.paired) && side === "left";
+  return { x: mirror ? 100 - position.x : position.x, y: position.y };
 }
 
 // Converts a point given in percent of the picture into percent of the dot
@@ -175,24 +154,62 @@ export function picturePointToLayer(position, picture, layer) {
   const x = drawnLeft + (position.x / 100) * drawnWidth;
   const y = drawnTop + (position.y / 100) * drawnHeight;
   return {
-    x: Math.min(100, Math.max(0, ((x - layer.left) / layer.width) * 100)),
-    y: Math.min(100, Math.max(0, ((y - layer.top) / layer.height) * 100)),
+    x: ((x - layer.left) / layer.width) * 100,
+    y: ((y - layer.top) / layer.height) * 100,
   };
 }
 
 const text = (value, max = 160) => (typeof value === "string" ? value.trim().slice(0, max) : typeof value === "number" && Number.isFinite(value) ? String(value) : "");
 
-// Keeps only the lab fields myBHW shows, as plain text.
+const isoDay = (value) => {
+  const day = String(value || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : "";
+};
+
+// Keeps only the lab fields myBHW shows, as plain text. Accepts the Health
+// Core body-map lab shape (testName, valueText, collectedAt, target).
 export function patientWatchedLabs(labs) {
   if (!Array.isArray(labs)) return [];
   return labs
     .map((lab) => ({
-      name: text(lab?.name, 80),
-      value: text(lab?.value, 24),
+      name: text(lab?.testName ?? lab?.name, 80),
+      value: text(lab?.valueText, 24) || text(lab?.value, 24),
       unit: text(lab?.unit, 16),
-      collectedOn: /^\d{4}-\d{2}-\d{2}$/.test(String(lab?.collectedOn || "")) ? lab.collectedOn : "",
-      goal: text(lab?.goal, 80),
+      collectedOn: isoDay(lab?.collectedAt ?? lab?.collectedOn),
+      goal: text(lab?.target ?? lab?.goal, 80),
     }))
     .filter((lab) => lab.name)
     .slice(0, 8);
+}
+
+const SIDES = new Set(["left", "right", "both"]);
+
+// Turns the signed body map in a released Blueprint into body-map dots.
+// Pass a Blueprint that has already passed the release check.
+export function bodyMapDots(releasedBlueprint) {
+  const areas = releasedBlueprint?.healthBlueprint?.bodyMap?.areas;
+  if (!Array.isArray(areas)) return [];
+  const seen = new Set();
+  return areas.slice(0, 12).flatMap((entry) => {
+    const known = findBodyArea(entry?.areaId);
+    if (!known) return [];
+    const side = known.paired && SIDES.has(entry.side) ? entry.side : "both";
+    const id = `body-map-${known.id}-${side}`;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    return [{
+      id,
+      reviewStatus: "approved",
+      visibleToPatient: true,
+      kind: "lab",
+      status: "shared",
+      label: text(entry.label, 80) || (side === "both" ? known.label : `${known.label}, ${side} side`),
+      primarySystemId: known.systemIds[0],
+      relatedSystemIds: known.systemIds.slice(1),
+      bodyAreaId: known.id,
+      bodySide: side,
+      watchedLabs: patientWatchedLabs(entry.labs),
+      goal: text(entry.goal, 240),
+    }];
+  });
 }

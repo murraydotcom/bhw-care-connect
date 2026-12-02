@@ -5,88 +5,106 @@ import {
   AREA_PICTURE_POSITIONS,
   BODY_AREAS,
   areaPicturePosition,
-  bodyAreaFor,
+  bodyMapDots,
   findBodyArea,
   patientWatchedLabs,
   picturePointToLayer,
 } from "../patient/body-areas.mjs";
 import { CORE_SYSTEM_IDS, SYSTEMS } from "../patient/page-registry.mjs";
 
-test("every core body system has a fixed list of named areas with unique ids", () => {
-  const seen = new Set();
-  for (const systemId of CORE_SYSTEM_IDS) {
-    const areas = BODY_AREAS[systemId];
-    assert.ok(Array.isArray(areas) && areas.length >= 4, `${systemId} needs named areas`);
-    for (const area of areas) {
-      assert.match(area.id, /^[a-z][a-z-]+$/);
-      assert.ok(area.label.length > 2);
-      assert.ok(!seen.has(area.id), `${area.id} is used by more than one system`);
-      seen.add(area.id);
-    }
-  }
+// The area list agreed with Health Core / Cell Up for healthBlueprint.bodyMap.
+const SHARED_AREA_IDS = [
+  "brain", "eyes", "ears", "mouth", "throat", "thyroid", "lungs", "heart", "breasts", "stomach", "liver",
+  "gallbladder", "pancreas", "gut", "kidneys", "adrenals", "bladder", "reproductive", "skin", "blood-vessels",
+  "blood", "bones", "spine", "shoulders", "hips", "knees", "hands", "feet", "muscles", "nerves",
+  "immune-system", "whole-body",
+];
+
+test("the area list matches the one Health Core signs", () => {
+  assert.deepEqual(BODY_AREAS.map((entry) => entry.id), SHARED_AREA_IDS);
+  for (const entry of BODY_AREAS) assert.ok(entry.systemIds.length >= 1 && entry.label.length > 2, entry.id);
 });
 
-test("every area has a spot on its system's default body picture, inside the picture", () => {
-  for (const system of SYSTEMS.filter((entry) => CORE_SYSTEM_IDS.includes(entry.id))) {
-    assert.ok(existsSync(new URL(`../patient/assets/${system.asset}`, import.meta.url)), `${system.asset} is missing`);
-    for (const area of BODY_AREAS[system.id]) {
-      const spot = areaPicturePosition(system.asset, area.id);
-      assert.ok(spot, `${area.id} has no spot on ${system.asset}`);
-      assert.ok(spot.x > 0 && spot.x < 100 && spot.y > 0 && spot.y < 100, `${area.id} is off the picture`);
-    }
+test("every area but whole-body has a spot on at least one body picture its systems use", () => {
+  const pictureFor = Object.fromEntries(SYSTEMS.map((system) => [system.id, system.asset]));
+  for (const entry of BODY_AREAS.filter((item) => item.id !== "whole-body")) {
+    const drawn = entry.systemIds.some((systemId) => areaPicturePosition(pictureFor[systemId], entry.id));
+    assert.ok(drawn, `${entry.id} has no spot on any picture for ${entry.systemIds.join(", ")}`);
   }
   for (const [picture, spots] of Object.entries(AREA_PICTURE_POSITIONS)) {
     assert.ok(existsSync(new URL(`../patient/assets/${picture}`, import.meta.url)), `${picture} is missing`);
-    for (const areaId of Object.keys(spots)) assert.ok(findBodyArea(areaId), `${picture} names unknown area ${areaId}`);
+    for (const [areaId, spot] of Object.entries(spots)) {
+      assert.ok(findBodyArea(areaId), `${picture} names unknown area ${areaId}`);
+      assert.ok(spot.x > 0 && spot.x < 100 && spot.y > 0 && spot.y < 100, `${areaId} is off ${picture}`);
+    }
   }
 });
 
-test("an area only belongs to its own system, and pictures without a spot draw no dot", () => {
-  assert.equal(bodyAreaFor("endocrine", "pancreas-endocrine")?.label, "Pancreas (blood sugar)");
-  assert.equal(bodyAreaFor("cardiovascular", "pancreas-endocrine"), null);
-  assert.equal(findBodyArea("heart")?.systemId, "cardiovascular");
-  assert.deepEqual(areaPicturePosition("./assets/system-cardiovascular-cutout-v1.png?v=2", "heart"), { x: 51, y: 26 });
+test("the patient's left side mirrors a paired area; unpaired areas never mirror", () => {
+  assert.deepEqual(areaPicturePosition("system-musculoskeletal-v1.png", "knees", "right"), { x: 44, y: 70 });
+  assert.deepEqual(areaPicturePosition("system-musculoskeletal-v1.png", "knees", "left"), { x: 56, y: 70 });
+  assert.deepEqual(areaPicturePosition("./assets/system-cardiovascular-cutout-v1.png?v=2", "heart", "left"), { x: 51, y: 26 });
+  // Back view: the patient's right knee is on the viewer's right.
+  assert.ok(areaPicturePosition("system-musculoskeletal-posterior-v1.png", "knees", "right").x > 50);
   assert.equal(areaPicturePosition("program-charmed-brain-profile.png", "brain"), null);
 });
 
 test("a spot on the picture maps onto the dot layer for a letterboxed picture", () => {
-  // A tall 100x200 picture drawn into a 400x400 box is 200x400, centred: drawn from x=100 to x=300.
   const picture = { naturalWidth: 100, naturalHeight: 200, box: { left: 0, top: 0, width: 400, height: 400 } };
   const layer = { left: 0, top: 0, width: 400, height: 400 };
   assert.deepEqual(picturePointToLayer({ x: 50, y: 50 }, picture, layer), { x: 50, y: 50 });
   assert.deepEqual(picturePointToLayer({ x: 0, y: 0 }, picture, layer), { x: 25, y: 0 });
   assert.deepEqual(picturePointToLayer({ x: 100, y: 25 }, picture, layer), { x: 75, y: 25 });
-  // A dot layer inset from the picture's box.
-  const inset = { left: 100, top: 100, width: 200, height: 200 };
-  assert.deepEqual(picturePointToLayer({ x: 50, y: 50 }, picture, inset), { x: 50, y: 50 });
+  assert.deepEqual(picturePointToLayer({ x: 50, y: 50 }, picture, { left: 100, top: 100, width: 200, height: 200 }), { x: 50, y: 50 });
   assert.equal(picturePointToLayer({ x: 50, y: 50 }, { naturalWidth: 0, naturalHeight: 0, box: picture.box }, layer), null);
 });
 
-test("watched labs keep only plain display fields", () => {
+test("watched labs keep only plain display fields from the Health Core shape", () => {
   const labs = patientWatchedLabs([
-    { name: "Hemoglobin A1c", value: 6.1, unit: "%", collectedOn: "2026-11-20", goal: "Under 5.7%", diagnosisCode: "R73.03", resultId: "secret" },
-    { name: "", value: "1" },
-    { name: "Bad date", value: "2", collectedOn: "Nov 20" },
+    { testName: "Free T3", value: 2.6, valueText: "", unit: "pg/mL", collectedAt: "2026-11-20T09:00:00Z", status: "needs-support", target: "3.2 to 4.2 pg/mL", findingId: "secret" },
+    { testName: "Ferritin", value: null, valueText: "<5", unit: "ng/mL", collectedAt: "Nov 20" },
+    { testName: "" },
     "not a lab",
   ]);
   assert.deepEqual(labs, [
-    { name: "Hemoglobin A1c", value: "6.1", unit: "%", collectedOn: "2026-11-20", goal: "Under 5.7%" },
-    { name: "Bad date", value: "2", unit: "", collectedOn: "", goal: "" },
+    { name: "Free T3", value: "2.6", unit: "pg/mL", collectedOn: "2026-11-20", goal: "3.2 to 4.2 pg/mL" },
+    { name: "Ferritin", value: "<5", unit: "ng/mL", collectedOn: "", goal: "" },
   ]);
   assert.deepEqual(patientWatchedLabs(null), []);
 });
 
-test("the test patient's provider-picked dots name real areas in their own system", () => {
-  const source = readFileSync(new URL("../patient/portal-data.mjs", import.meta.url), "utf8");
-  const dots = [...source.matchAll(/primarySystemId: "([a-z-]+)",\s+bodyAreaId: "([a-z-]+)"/g)];
-  assert.ok(dots.length >= 2, "the test patient should show provider-picked dots");
-  for (const [, systemId, areaId] of dots) assert.ok(bodyAreaFor(systemId, areaId), `${areaId} is not an area of ${systemId}`);
-  assert.match(source, /watchedLabs: \[/);
+test("signed body-map areas become dots; unknown areas, duplicates and extras are dropped", () => {
+  const areas = [
+    { areaId: "thyroid", side: "both", label: "Thyroid", goal: "Reach your target range", labs: [{ testName: "TSH", value: 3.1, unit: "mIU/L" }] },
+    { areaId: "knees", side: "left", goal: "Walk without pain", labs: [] },
+    { areaId: "thyroid", side: "both" },
+    { areaId: "made-up-area" },
+    { areaId: "heart", side: "left" },
+    ...Array.from({ length: 12 }, () => ({ areaId: "skin" })),
+  ];
+  const dots = bodyMapDots({ healthBlueprint: { bodyMap: { version: 1, areas } } });
+  assert.deepEqual(dots.map((dot) => dot.id), ["body-map-thyroid-both", "body-map-knees-left", "body-map-heart-both", "body-map-skin-both"]);
+  assert.equal(dots[0].primarySystemId, "endocrine");
+  assert.equal(dots[0].watchedLabs[0].name, "TSH");
+  assert.equal(dots[1].label, "Knees, left side");
+  assert.equal(dots[1].bodySide, "left");
+  assert.deepEqual(bodyMapDots(null), []);
+  assert.deepEqual(bodyMapDots({ healthBlueprint: {} }), []);
+  const whole = bodyMapDots({ healthBlueprint: { bodyMap: { areas: [{ areaId: "whole-body" }] } } })[0];
+  assert.deepEqual([whole.primarySystemId, ...whole.relatedSystemIds], [...CORE_SYSTEM_IDS]);
 });
 
-test("the portal places area dots from the picture, shows labs and goal, and hides unplaced dots", () => {
+test("the test patient's Blueprint carries a body map with known areas", () => {
+  const source = readFileSync(new URL("../patient/portal-data.mjs", import.meta.url), "utf8");
+  assert.match(source, /bodyMap: \{/);
+  const ids = [...source.matchAll(/areaId: "([a-z-]+)"/g)].map((match) => match[1]);
+  assert.ok(ids.length >= 2);
+  for (const id of ids) assert.ok(findBodyArea(id), id);
+});
+
+test("the portal draws dots only from a released Blueprint and shows labs and goal", () => {
   const app = readFileSync(new URL("../patient/app.mjs", import.meta.url), "utf8");
-  assert.match(app, /from "\.\/body-areas\.mjs/);
+  assert.match(app, /bodyMapDots\(releasedHealthBlueprint\(currentDashboard\?\.healthBlueprint\)\)/);
   assert.match(app, /if \(item\.bodyAreaId\)/);
   assert.match(app, /Labs your provider is watching/);
   assert.match(app, /"Your goal"/);
