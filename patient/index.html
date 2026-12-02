@@ -6,6 +6,13 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f8f6f1">
   <meta name="description" content="myBHW connects you to your care team, check-ins, medication help, Health Blueprint, and shared results through BHW Care Connect.">
+  <link rel="manifest" href="/patient/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/patient/assets/app-icon-192.png">
+  <link rel="apple-touch-icon" href="/patient/assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="myBHW">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>myBHW | BHW Care Connect</title>
   <link rel="stylesheet" href="./fonts/bhw-playfair-display.css?v=care-connect-1">
   <link rel="stylesheet" href="./opal-ironstone-tokens.css?v=health-core-1">
@@ -24,6 +31,7 @@
   </header>
 
   <main id="main" class="shell">
+    <aside id="install-tip" class="install-tip" role="note" hidden></aside>
     <section id="login-view" class="login-grid">
       <div>
         <p class="eyebrow">BHW Care Connect</p>
@@ -363,5 +371,6 @@
   <footer class="site-footer">BHW Medical Group · 2131 Maryland Ave, Baltimore, MD 21218 · 443.762.5343</footer>
   <script defer src="../assets/bhw-transparent-anatomy.js?v=4"></script>
   <script type="module" src="./app.mjs?v=vitals-checkin-bridge-2"></script>
+  <script type="module" src="/patient/app-install.mjs"></script>
 </body>
 </html>

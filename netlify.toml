@@ -60,3 +60,17 @@
   [headers.values]
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "no-referrer"
+
+# myBHW installable app: the service worker must always be re-checked so
+# updates reach patients' home-screen app, and the manifest needs its type.
+[[headers]]
+  for = "/patient/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/patient/"
+
+[[headers]]
+  for = "/patient/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
