@@ -1,12 +1,13 @@
 import { skylineTagline } from '../assets'
 import { CONTACT } from '../data/contact'
+import { PROGRAMS } from '../data/programs'
 import styles from './SiteFooter.module.css'
 
 const CARE_LINKS: { label: string; href: string }[] = [
-  { label: 'Primary Care', href: 'bhw-primary-care-demo.html' },
-  { label: 'Mind & Mood', href: 'bhw-mindmood-program.html' },
-  { label: 'CharmEd Minds', href: 'bhw-charmed-program.html' },
-  { label: 'Flow', href: 'bhw-flow-program.html' },
+  ...PROGRAMS.map((program) => ({
+    label: program.key === 'mm' ? 'Mind & Mood' : program.name,
+    href: program.href,
+  })),
   { label: 'Meet the care team', href: '#' },
 ]
 

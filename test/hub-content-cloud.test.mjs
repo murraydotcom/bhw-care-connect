@@ -98,6 +98,6 @@ test("the Care Connect app applies only the approved public practice-detail allo
   assert.match(contact, /applyPublicSiteInformation/);
   assert.doesNotMatch(contact.match(/const PUBLIC_KEYS:[\s\S]*?\]/)?.[0] || "", /crisisLine|portalUrl|blueprintUrl/);
   assert.match(hook, /data\.available === true/);
-  assert.match(masthead, /announcements === undefined \? NEWS : announcements/);
+  assert.match(masthead, /announcements === undefined \? \(import\.meta\.env\.DEV \? NEWS : \[\]\) : announcements/);
   assert.match(hubPage, /managedContentTypes\.includes\('announcement'\) \? hubContent\.announcements : undefined/);
 });
