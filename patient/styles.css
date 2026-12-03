@@ -1645,6 +1645,14 @@ body.portal-open .shell {
 .message-checkbox input { width:auto; }
 @media(max-width:700px){ .messaging-columns { grid-template-columns:1fr; } }
 
+/* Add-to-home-screen tip (app-install.mjs). Hidden unless the browser can install. */
+.install-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid rgba(79, 107, 85, .28); border-radius: 12px; background: rgba(255, 255, 255, .72); color: inherit; font-size: 14px; }
+.install-tip[hidden] { display: none; }
+.install-tip p { flex: 1 1 14rem; margin: 0; }
+.install-tip button { min-height: 40px; padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 650; cursor: pointer; }
+.install-tip-action { border: 0; background: #4f6b55; color: #fff; }
+.install-tip-close { border: 1px solid rgba(79, 107, 85, .4); background: transparent; color: inherit; }
+
 /* Provider-picked Blueprint dots: area, watched labs and goal */
 .atlas-callout[hidden] { display: none; }
 .insight-area { margin: 4px 0 0; color: var(--program-glow, inherit); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
