@@ -64,6 +64,18 @@
   text-decoration: underline;
 }
 
+.soon {
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.soonTag {
+  margin-left: 4px;
+  font-size: var(--text-xs, 0.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 /* Legal takes a two-track span so its eight links fill the row instead of
    orphaning a blank quadrant. */
 .legalColumn {

@@ -43,8 +43,9 @@ export const FIRST_VISIT_PREP = [
 ] as const
 
 /**
- * New-patient paperwork. PLACEHOLDER — set `href` to the real PDF/online form
- * when available. Until then they render as "coming soon".
+ * New-patient paperwork. The packet is the practice's printable PDF
+ * (BHW_Packet_EN_PRINT, Nov 23 2026 edition, blank form). Entries without an
+ * `href` render as "coming soon".
  */
 export interface PatientForm {
   label: string
@@ -52,12 +53,13 @@ export interface PatientForm {
   href?: string
 }
 
+export const NEW_PATIENT_PACKET_HREF = '/forms/BHW-New-Patient-Packet.pdf'
+
 export const FORMS: PatientForm[] = [
-  { label: 'Patient registration', note: 'Your contact, insurance, and emergency details.' },
-  { label: 'Medical history questionnaire', note: 'Conditions, medications, allergies, and family history.' },
   {
-    label: 'Notice of Privacy Practices (HIPAA) & consent',
-    note: 'How we protect your information, and your consent to treat.',
+    label: 'New patient packet (PDF, 17 pages)',
+    note: 'Registration and insurance, our privacy notice, consents, office policies, and your medical history.',
+    href: NEW_PATIENT_PACKET_HREF,
   },
   {
     label: 'Authorization to release records',
@@ -84,5 +86,3 @@ export const PLANS_ACCEPTED = [
   'Cigna Healthcare',
 ] as const
 
-/** Plans the practice does not accept — listed so new patients aren't surprised. */
-export const PLANS_NOT_ACCEPTED = ['Wellpoint', 'Aetna Better Health', 'Priority Partners'] as const
