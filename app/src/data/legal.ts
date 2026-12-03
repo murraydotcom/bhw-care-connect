@@ -390,8 +390,8 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     eyebrow: 'Legal',
     title: 'Terms of Use',
     summary: 'The ground rules for using mybhw.com, BHW Care Connect and the myBHW patient portal.',
-    status: 'draft',
-    effective: 'Draft, not yet in effect',
+    status: 'approved',
+    effective: 'Effective December 3, 2026',
     sections: [
       {
         heading: 'Using this site',
@@ -466,8 +466,8 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     eyebrow: 'Legal',
     title: 'Accessibility Statement',
     summary: 'We want everyone to be able to use mybhw.com, including people with disabilities.',
-    status: 'draft',
-    effective: 'Draft, not yet in effect',
+    status: 'approved',
+    effective: 'Effective December 3, 2026',
     sections: [
       {
         heading: 'Our goal',
@@ -512,8 +512,8 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     eyebrow: 'Legal',
     title: 'Affiliate Disclosure',
     summary: 'When NP Am recommends a product or service, here is how any discount codes and partner links work.',
-    status: 'draft',
-    effective: 'Draft, not yet in effect',
+    status: 'approved',
+    effective: 'Effective December 3, 2026',
     sections: [
       {
         heading: 'Partner links and discount codes',

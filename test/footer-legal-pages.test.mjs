@@ -27,20 +27,14 @@ test("cookie preferences points at the cookies section of the privacy policy", a
   assert.ok(LEGAL_PAGES.privacy.sections.some((s) => s.id === "cookies"));
 });
 
-test("only a page still marked draft shows the draft banner", async () => {
+test("every legal page is approved, so no draft banner shows", async () => {
   const { LEGAL_PAGES } = await import("../app/src/data/legal.ts");
   const page = await read("../app/src/pages/LegalPage.tsx");
   assert.match(page, /content\.status === 'draft'/);
-  // Amaris reviewed the first six on December 2, 2026. The last three wait on her review.
-  const drafts = ["terms", "accessibility", "affiliate-disclosure"];
+  // Amaris approved the first six on December 2, 2026 and the last three on December 3, 2026.
   for (const p of Object.values(LEGAL_PAGES)) {
-    if (drafts.includes(p.slug)) {
-      assert.equal(p.status, "draft", p.slug);
-      assert.match(p.effective, /not yet in effect/, p.slug);
-    } else {
-      assert.equal(p.status, "approved", p.slug);
-      assert.doesNotMatch(p.effective, /Draft/, p.slug);
-    }
+    assert.equal(p.status, "approved", p.slug);
+    assert.doesNotMatch(p.effective, /Draft/, p.slug);
   }
 });
 
