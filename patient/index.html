@@ -16,7 +16,7 @@
   <title>myBHW | BHW Care Connect</title>
   <link rel="stylesheet" href="./fonts/bhw-playfair-display.css?v=care-connect-1">
   <link rel="stylesheet" href="./opal-ironstone-tokens.css?v=health-core-1">
-  <link rel="stylesheet" href="./styles.css?v=health-core-1">
+  <link rel="stylesheet" href="./styles.css?v=parent-switch-1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to your care space</a>
@@ -62,6 +62,7 @@
     </section>
 
     <section id="dashboard-view" class="portal-home" hidden>
+      <div id="record-switcher" class="record-switcher" aria-live="polite" hidden></div>
       <div class="portal-homebar">
         <div class="welcome-lockup">
           <div class="health-core-identity"><span>myBHW</span><strong>BHW Care Connect</strong></div>
@@ -370,7 +371,7 @@
   <section id="released-blueprint-print" class="blueprint-print" aria-label="Printable released Health Blueprint"></section>
   <footer class="site-footer">BHW Medical Group · 2131 Maryland Ave, Baltimore, MD 21218 · 443.762.5343</footer>
   <script defer src="../assets/bhw-transparent-anatomy.js?v=4"></script>
-  <script type="module" src="./app.mjs?v=vitals-checkin-bridge-2"></script>
+  <script type="module" src="./app.mjs?v=parent-switch-1"></script>
   <script type="module" src="/patient/app-install.mjs"></script>
 </body>
 </html>

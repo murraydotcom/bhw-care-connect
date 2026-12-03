@@ -1664,3 +1664,43 @@ body.portal-open .shell {
 .insight-lab-goal, .insight-lab-date { font-size: 12px; opacity: .8; }
 .insight-goal strong { display: block; margin-top: 6px; }
 .insight-note { margin-top: 10px; font-style: italic; }
+
+/* Parent switch: choose between your own record and a linked child's. */
+.record-switcher {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(254,253,251,.84);
+}
+.record-switcher[hidden] { display: none; }
+.record-switcher .eyebrow { margin: 0; }
+.record-switcher-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.record-choice {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink, inherit);
+  font: inherit;
+  cursor: pointer;
+}
+.record-choice[aria-pressed="true"] {
+  border-color: var(--sage-deep, currentColor);
+  background: var(--sage-quiet, rgba(0, 0, 0, 0.06));
+  font-weight: 600;
+}
+.record-choice:focus-visible { outline: 3px solid var(--blue, currentColor); outline-offset: 2px; }
+.record-switcher-banner { margin: 0; color: var(--ink-strong, inherit); }
+.record-switcher[aria-busy="true"] { opacity: 0.6; }
+.record-switcher .quiet-action { justify-self: start; }
+/* While a parent views a child's record, hide actions that would save to the parent's own record. */
+body[data-viewing="proxy"] [data-open-dialog="vitals-dialog"],
+body[data-viewing="proxy"] [data-open-dialog="profile-dialog"],
+body[data-viewing="proxy"] [data-checkin-link],
+body[data-viewing="proxy"] .portal-homebar-actions a[href="/bhw-care-card.html"],
+body[data-viewing="proxy"] #patient-messages,
+body[data-viewing="proxy"] #nutrition-intelligence { display: none !important; }

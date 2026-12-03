@@ -49,17 +49,37 @@ async function resolveGooglePatientIdentity(input, {
     }
     throw serviceError(502, "The BHW patient registry could not be reached. Please try again.");
   }
+  const now = Date.now();
   const bhwPatientId = String(body.patient?.bhwPatientId || "").toUpperCase();
-  if (!/^BHW\d{4}$/.test(bhwPatientId)) {
+  const linkedRecords = validGuardianLinkedRecords(body.patient?.linkedRecords, now);
+  if (!bhwPatientId && !linkedRecords.length) {
     throw serviceError(502, "The BHW patient registry returned an invalid match.");
   }
-  const authorization = body.patient?.portalAuthorization;
-  const now = Date.now();
-  const currentTime = (value) => {
-    const parsed = new Date(value).getTime();
-    return Number.isFinite(parsed) && parsed <= now;
+  if (bhwPatientId && !/^BHW\d{4}$/.test(bhwPatientId)) {
+    throw serviceError(502, "The BHW patient registry returned an invalid match.");
+  }
+  let portalAuthorization = null;
+  if (bhwPatientId) {
+    portalAuthorization = body.patient?.portalAuthorization;
+    if (!validSelfAuthorization(portalAuthorization, now)) {
+      throw serviceError(502, "The BHW patient registry did not return a current patient portal authorization.");
+    }
+  }
+  return {
+    bhwPatientId,
+    preferredName: String(body.patient?.preferredName || (bhwPatientId ? "Patient" : "Parent")).trim().slice(0, 100) || "Patient",
+    portalAuthorization,
+    linkedRecords: linkedRecords.filter((record) => record.bhwPatientId !== bhwPatientId),
   };
-  const validAuthorization = authorization
+}
+
+function pastTime(value, now) {
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) && parsed <= now;
+}
+
+function validSelfAuthorization(authorization, now) {
+  return Boolean(authorization
     && authorization.schemaVersion === "bhw.patient-portal-access.v1"
     && authorization.accessType === "self"
     && authorization.proxyAccessAllowed === false
@@ -69,18 +89,66 @@ async function resolveGooglePatientIdentity(input, {
     && authorization.programs.includes("primary")
     && ["email", "sms"].includes(authorization.preferredChannel)
     && authorization.verifiedChannel === authorization.preferredChannel
-    && currentTime(authorization.contactVerifiedAt)
-    && currentTime(authorization.consentedAt)
-    && currentTime(authorization.portalInvitedAt)
-    && currentTime(authorization.authorizationUpdatedAt);
-  if (!validAuthorization) {
-    throw serviceError(502, "The BHW patient registry did not return a current patient portal authorization.");
-  }
+    && pastTime(authorization.contactVerifiedAt, now)
+    && pastTime(authorization.consentedAt, now)
+    && pastTime(authorization.portalInvitedAt, now)
+    && pastTime(authorization.authorizationUpdatedAt, now));
+}
+
+const GUARDIAN_LINK_SCHEMA_VERSION = "bhw.patient-guardian-link.v1";
+const GUARDIAN_RELATIONSHIPS = ["parent", "legal-guardian", "authorized-caregiver"];
+
+// A parent's access to a linked child's record. Every field must be present and
+// current, or the record is dropped (never trusted partially).
+function validGuardianLink(record, now) {
+  if (!record || typeof record !== "object") return null;
+  const bhwPatientId = String(record.bhwPatientId || "").toUpperCase();
+  const endsAt = new Date(record.endsAt).getTime();
+  const valid = record.schemaVersion === GUARDIAN_LINK_SCHEMA_VERSION
+    && record.accessType === "proxy"
+    && record.accessLevel === "full"
+    && /^GL-[a-f0-9]{12}$/.test(String(record.linkId || ""))
+    && /^BHW\d{4}$/.test(bhwPatientId)
+    && GUARDIAN_RELATIONSHIPS.includes(record.relationship)
+    && record.linkStatus === "active"
+    && ["email", "sms"].includes(record.preferredChannel)
+    && record.verifiedChannel === record.preferredChannel
+    && pastTime(record.contactVerifiedAt, now)
+    && pastTime(record.consentedAt, now)
+    && pastTime(record.portalInvitedAt, now)
+    && pastTime(record.authorizationUpdatedAt, now)
+    && Number.isFinite(endsAt) && endsAt > now;
+  if (!valid) return null;
   return {
+    schemaVersion: GUARDIAN_LINK_SCHEMA_VERSION,
+    accessType: "proxy",
+    accessLevel: "full",
+    linkId: record.linkId,
     bhwPatientId,
-    preferredName: String(body.patient?.preferredName || "Patient").trim().slice(0, 100) || "Patient",
-    portalAuthorization: authorization,
+    preferredName: String(record.preferredName || "Child").trim().slice(0, 100) || "Child",
+    relationship: record.relationship,
+    linkStatus: "active",
+    preferredChannel: record.preferredChannel,
+    verifiedChannel: record.verifiedChannel,
+    contactVerifiedAt: record.contactVerifiedAt,
+    consentedAt: record.consentedAt,
+    portalInvitedAt: record.portalInvitedAt,
+    endsAt: record.endsAt,
+    authorizationUpdatedAt: record.authorizationUpdatedAt,
   };
 }
 
-module.exports = { operationsBase, resolveGooglePatientIdentity };
+function validGuardianLinkedRecords(records, now) {
+  if (!Array.isArray(records)) return [];
+  const seen = new Set();
+  const valid = [];
+  for (const record of records.slice(0, 10)) {
+    const link = validGuardianLink(record, now);
+    if (!link || seen.has(link.bhwPatientId)) continue;
+    seen.add(link.bhwPatientId);
+    valid.push(link);
+  }
+  return valid;
+}
+
+module.exports = { operationsBase, resolveGooglePatientIdentity, validGuardianLink, validSelfAuthorization };

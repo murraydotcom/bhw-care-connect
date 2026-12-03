@@ -3,7 +3,7 @@ import { returnedLabPanels, renderVisitSummaries } from './visit-handoffs.mjs?v=
 import { renderBlueprintTasks } from './blueprint-tasks.mjs';
 import { areaPicturePosition, bodyMapDots, findBodyArea, patientWatchedLabs, picturePointToLayer } from "./body-areas.mjs?v=provider-dots-2";
 import { getProgramSystemContext, resolveProgramId, visiblePrograms, visibleSystems } from "./page-registry.mjs?v=interactive-atlas-1";
-import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, previewDashboard } from "./portal-data.mjs?v=interactive-atlas-1";
+import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, portalRecords, switchPortalRecord, viewingLinkedChild } from "./portal-data.mjs?v=parent-switch-1";
 import {
   collectNutritionQuestionnaire,
   handleNutritionQuestionnaireAction,
@@ -399,6 +399,10 @@ function applyPendingProfileRequest(request, savedAt) {
 
 async function submitProfileChanges(event) {
   event.preventDefault();
+  if (viewingLinkedChild()) {
+    $("profile-form-status").textContent = CHILD_UPDATES_NOTE;
+    return;
+  }
   const button = $("profile-submit-button");
   const status = $("profile-form-status");
   let changes;
@@ -1250,6 +1254,10 @@ function setNutritionBusy(busy) {
 
 async function saveNutritionIntake(action) {
   if (!nutritionQuestionnaire || !nutritionContract) return;
+  if (viewingLinkedChild()) {
+    $("nutrition-form-message").textContent = CHILD_UPDATES_NOTE;
+    return;
+  }
   const submit = action === "submit";
   const { questionnaireResponses } = collectNutritionQuestionnaire($("nutrition-questionnaire"), nutritionQuestionnaire);
   if (submit && !Object.keys(questionnaireResponses).length) {
@@ -1401,8 +1409,64 @@ function printReleasedBlueprint() {
   window.print();
 }
 
+const CHILD_UPDATES_NOTE = "Switch back to your own record to make changes. Updates for your child go through the office for now.";
+
+function renderRecordSwitcher() {
+  const target = $("record-switcher");
+  if (!target) return;
+  const { viewing, records } = portalRecords;
+  const proxy = viewing?.accessType === "proxy";
+  document.body.dataset.viewing = proxy ? "proxy" : "self";
+  target.replaceChildren();
+  if (!viewing || (records.length < 2 && !proxy)) {
+    target.hidden = true;
+    return;
+  }
+  target.hidden = false;
+  const heading = node("p", "eyebrow", "Whose record?");
+  const choices = node("div", "record-switcher-choices");
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", "Whose record");
+  for (const record of records) {
+    const button = node("button", "record-choice", record.accessType === "self" ? `${record.name || "Me"} (me)` : record.name || "Child");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(record.key === viewing.key));
+    button.addEventListener("click", () => openRecord(record.key));
+    choices.append(button);
+  }
+  target.append(heading, choices);
+  if (proxy) {
+    const banner = node("p", "record-switcher-banner", `You're viewing ${viewing.name || "your child"}'s record as their parent. ${CHILD_UPDATES_NOTE.replace("Switch back to your own record to make changes. ", "")}`);
+    banner.setAttribute("role", "status");
+    target.append(banner);
+    const self = records.find((record) => record.accessType === "self");
+    if (self) {
+      const back = node("button", "quiet-action", "Back to my record");
+      back.type = "button";
+      back.addEventListener("click", () => openRecord(self.key));
+      target.append(back);
+    }
+  }
+}
+
+async function openRecord(key) {
+  if (key === portalRecords.viewing?.key) return;
+  switchPortalRecord(key);
+  const target = $("record-switcher");
+  target?.setAttribute("aria-busy", "true");
+  try {
+    renderDashboard(await loadPortalDashboard());
+    window.scrollTo({ top: 0 });
+  } catch (error) {
+    setStatus(error.message || "That record could not be opened.");
+  } finally {
+    target?.removeAttribute("aria-busy");
+  }
+}
+
 function renderDashboard(dashboard) {
   currentDashboard = dashboard;
+  renderRecordSwitcher();
   const healthBlueprint = releasedHealthBlueprint(dashboard.healthBlueprint);
   currentPlan = blueprintPlanView(healthBlueprint, dashboard.plan);
   document.body.classList.add("portal-open");
@@ -1424,8 +1488,10 @@ function renderDashboard(dashboard) {
   reflectPersistence();
   $("login-view").hidden = true;
   $("dashboard-view").hidden = false;
-  void loadNutritionIntake();
   messagingView?.clear();
+  messagingView = null;
+  if (viewingLinkedChild()) return;
+  void loadNutritionIntake();
   messagingView = mountPatientMessages({ root:$('patient-messages'), getToken:()=>sessionStorage.getItem(SESSION_KEY), isPreview:isLocalPreview,
     onExpired:()=>{ sessionStorage.removeItem(SESSION_KEY); $('dashboard-view').hidden=true; $('login-view').hidden=false; } });
 }
@@ -1433,6 +1499,9 @@ function renderDashboard(dashboard) {
 function openDialog(id) {
   const dialog = $(id);
   if (!dialog) return;
+  if (viewingLinkedChild() && ["vitals-dialog", "profile-dialog"].includes(id)) {
+    return;
+  }
   const status = id === "vitals-dialog" ? $("vitals-status") : null;
   if (id === "vitals-dialog" && (!$("vital-recorded-at").value || ["cloud-saved", "device-only"].includes(status.dataset.state))) {
     const clock = new Date();
@@ -1513,6 +1582,7 @@ async function submitLogin(event) {
     const body = await response.json().catch(() => ({}));
     if (!response.ok || !body.token) throw new Error(body.error || "That code did not match.");
     sessionStorage.setItem(SESSION_KEY, body.token);
+    switchPortalRecord("");
     openRequestedCarePage(await loadPortalDashboard());
   } catch (error) {
     setStatus(error.message || "Please try again.");
@@ -1538,6 +1608,7 @@ function toggleMode() {
 function signOut() {
   messagingView?.clear();
   sessionStorage.removeItem(SESSION_KEY);
+  switchPortalRecord("");
   location.reload();
 }
 
@@ -1559,7 +1630,14 @@ function openRequestedCarePage(dashboard) {
 $("login-form").addEventListener("submit", submitLogin);
 $("mode-button").addEventListener("click", toggleMode);
 $("signout-button").addEventListener("click", signOut);
-$("vitals-form").addEventListener("submit", submitVitals);
+$("vitals-form").addEventListener("submit", (event) => {
+  if (viewingLinkedChild()) {
+    event.preventDefault();
+    $("vitals-status").textContent = CHILD_UPDATES_NOTE;
+    return;
+  }
+  return submitVitals(event);
+});
 $("profile-form").addEventListener("submit", submitProfileChanges);
 $("nutrition-questionnaire").addEventListener("input", () => {
   if (!nutritionQuestionnaire) return;
@@ -1590,7 +1668,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 if (isLocalPreview) {
-  renderDashboard(previewDashboard());
+  loadPortalDashboard().then(renderDashboard);
 } else if (sessionStorage.getItem(SESSION_KEY)) {
   setStatus("Opening your private care space…");
   loadPortalDashboard().then(openRequestedCarePage).catch((error) => {

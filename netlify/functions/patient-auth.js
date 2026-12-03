@@ -334,6 +334,9 @@ exports.handler = async (event) => {
               mrn: match.bhwPatientId,
               portalAuthorization: match.portalAuthorization,
             },
+            // Children this parent may view, each checked by the registry
+            // (under 13, verified parent contact and DOB, consent on file).
+            proxyLinks: match.linkedRecords || [],
             dependents: [],
           };
         }
@@ -357,13 +360,19 @@ exports.handler = async (event) => {
           phone,
           patientId: family.patient.id || null,
           bhwPatientId: bhwPatientId(family.patient.mrn),
-          ...(googlePortal ? family.patient.portalAuthorization : {}),
+          ...(googlePortal ? {
+            ...(family.patient.portalAuthorization || {}),
+            patientName: family.patient.name,
+            proxyLinks: family.proxyLinks || [],
+          } : {}),
           dependentIds,
           demo,
           exp: Date.now() + TTL_MS,
         });
       }
-      const patient = googlePortal ? { name: family.patient.name } : family.patient;
+      const patient = googlePortal
+        ? { name: family.patient.name, linkedRecords: (family.proxyLinks || []).length }
+        : family.patient;
       const dependents = googlePortal ? [] : family.dependents || [];
       return json(200, { ok: true, token, patient, dependents, demo });
     }
