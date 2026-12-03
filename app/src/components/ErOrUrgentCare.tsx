@@ -33,8 +33,9 @@ export function ErOrUrgentCare() {
       </div>
 
       <p className={styles.footnote}>
-        Still unsure? Call {CONTACT.phone} during office hours, or press 1 after hours to reach the
-        on-call clinician.
+        Still unsure? Call <a href={CONTACT.phoneHref}>{CONTACT.phone}</a> during office hours, or
+        the BHW Urgent Line at <a href={CONTACT.afterHoursPhoneHref}>{CONTACT.afterHoursPhone}</a>{' '}
+        after hours.
       </p>
     </section>
   )

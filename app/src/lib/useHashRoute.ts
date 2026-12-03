@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { isLegalSlug, type LegalSlug } from '../data/legal'
 
-export type PageName = 'hub' | 'resources' | 'new-patients'
+export type PageName = 'hub' | 'resources' | 'new-patients' | LegalSlug
 
 /**
  * Hash routing, deliberately: the built site drops onto any static host — a
@@ -10,11 +11,14 @@ export type PageName = 'hub' | 'resources' | 'new-patients'
  *   #/              the Care Connect hub
  *   #/resources     the Ask NP Am resource library
  *   #/new-patients  the New Patients guide
+ *   #/privacy, #/good-faith-estimate, …  the footer's patient and legal pages
+ *                   (see data/legal.ts); `?section=<id>` jumps to a section
  */
 function pageFromHash(): PageName {
   const slug = window.location.hash.replace(/^#\/?/, '').split('?')[0]
   if (slug === 'resources') return 'resources'
   if (slug === 'new-patients') return 'new-patients'
+  if (isLegalSlug(slug)) return slug
   return 'hub'
 }
 

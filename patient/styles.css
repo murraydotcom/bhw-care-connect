@@ -1652,3 +1652,15 @@ body.portal-open .shell {
 .install-tip button { min-height: 40px; padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 650; cursor: pointer; }
 .install-tip-action { border: 0; background: #4f6b55; color: #fff; }
 .install-tip-close { border: 1px solid rgba(79, 107, 85, .4); background: transparent; color: inherit; }
+
+/* Provider-picked Blueprint dots: area, watched labs and goal */
+.atlas-callout[hidden] { display: none; }
+.insight-area { margin: 4px 0 0; color: var(--program-glow, inherit); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.insight-labs, .insight-goal { margin-top: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--program-signal, #f0b43a) 30%, transparent); border-radius: 12px; }
+.insight-labs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.insight-labs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.insight-labs li strong { flex: 1 1 100%; }
+.insight-lab-value { font-weight: 760; }
+.insight-lab-goal, .insight-lab-date { font-size: 12px; opacity: .8; }
+.insight-goal strong { display: block; margin-top: 6px; }
+.insight-note { margin-top: 10px; font-style: italic; }

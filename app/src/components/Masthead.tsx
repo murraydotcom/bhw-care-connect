@@ -46,7 +46,9 @@ const NEWS_SKIN: Record<AnnouncementStyle, CSSProperties> = {
 
 export function Masthead({ announcements }: MastheadProps = {}) {
   const skin = NEWS_SKIN[config.announcementStyle] ?? NEWS_SKIN.sage
-  const news = announcements === undefined ? NEWS : announcements
+  // The compiled NEWS items are design samples. They show only in local
+  // development; the live site shows what CrewHQ publishes, or nothing.
+  const news = announcements === undefined ? (import.meta.env.DEV ? NEWS : []) : announcements
 
   return (
     <section className={styles.masthead} aria-labelledby="masthead-title">
@@ -56,7 +58,7 @@ export function Masthead({ announcements }: MastheadProps = {}) {
           src={bhwLockup}
           alt="BHW Medical Group — Healthcare Excellence, together"
         />
-        <span className={styles.status}>{CONTACT.openStatus}</span>
+        {CONTACT.openStatus ? <span className={styles.status}>{CONTACT.openStatus}</span> : null}
         <h1 className={styles.title} id="masthead-title">
           BHW Care&nbsp;Connect
         </h1>
