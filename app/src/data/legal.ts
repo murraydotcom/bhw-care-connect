@@ -50,8 +50,8 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     title: 'Website Privacy Policy',
     summary:
       'What mybhw.com collects when you use it, why, and who sees it. Your health information is also protected by our Notice of Privacy Practices.',
-    status: 'draft',
-    effective: 'Draft, not yet effective',
+    status: 'approved',
+    effective: 'Effective December 3, 2026',
     sections: [
       {
         heading: 'Who we are',
@@ -133,7 +133,7 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     title: 'Notice of Privacy Practices',
     summary:
       'This notice describes how health information about you, including substance use disorder (SUD) records, may be used and disclosed, your rights with respect to your health information, and how to file a complaint. You may have additional rights under other laws. Please review it carefully.',
-    status: 'draft',
+    status: 'approved',
     effective: 'Effective November 23, 2026',
     sections: [
       {
@@ -250,8 +250,8 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     title: 'Your right to a Good Faith Estimate',
     summary:
       'You have the right to receive a “Good Faith Estimate” explaining how much your medical care will cost.',
-    status: 'draft',
-    effective: 'Draft, not yet effective',
+    status: 'approved',
+    effective: 'Effective December 3, 2026',
     sections: [
       {
         heading: 'Who gets one',
@@ -294,8 +294,8 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     eyebrow: 'Legal',
     title: 'Nondiscrimination & Language Assistance',
     summary: 'Discrimination is against the law. Language help and disability aids are free.',
-    status: 'draft',
-    effective: 'Draft, not yet effective',
+    status: 'approved',
+    effective: 'Effective December 3, 2026',
     sections: [
       {
         heading: 'Our commitment',
@@ -328,7 +328,7 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     eyebrow: 'Patients',
     title: 'Patient Rights & Responsibilities',
     summary: 'How we work together.',
-    status: 'draft',
+    status: 'approved',
     effective: 'From the BHW Office Policies, November 2026',
     sections: [
       {
@@ -356,7 +356,7 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
     eyebrow: 'Patients',
     title: 'Request your records',
     summary: 'You can see or get a copy of your medical record, or have it sent to someone you name.',
-    status: 'draft',
+    status: 'approved',
     effective: 'From the BHW Notice of Privacy Practices',
     sections: [
       {

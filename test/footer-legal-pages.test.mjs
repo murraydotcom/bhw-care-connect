@@ -1,5 +1,5 @@
 // The footer's patient and legal pages: every live link opens a real page,
-// drafts say they are drafts, and the wording keeps the facts patients rely on.
+// a page shows the draft banner until it is approved, and the wording keeps the facts patients rely on.
 // No patient data here.
 
 import assert from "node:assert/strict";
@@ -27,11 +27,15 @@ test("cookie preferences points at the cookies section of the privacy policy", a
   assert.ok(LEGAL_PAGES.privacy.sections.some((s) => s.id === "cookies"));
 });
 
-test("pages nobody has approved show the draft banner", async () => {
+test("only a page still marked draft shows the draft banner", async () => {
   const { LEGAL_PAGES } = await import("../app/src/data/legal.ts");
   const page = await read("../app/src/pages/LegalPage.tsx");
   assert.match(page, /content\.status === 'draft'/);
-  for (const p of Object.values(LEGAL_PAGES)) assert.equal(p.status, "draft");
+  // Amaris reviewed all six on December 2, 2026.
+  for (const p of Object.values(LEGAL_PAGES)) {
+    assert.equal(p.status, "approved", p.slug);
+    assert.doesNotMatch(p.effective, /Draft/, p.slug);
+  }
 });
 
 test("the Good Faith Estimate keeps the federal thresholds and contacts", async () => {
