@@ -68,3 +68,17 @@ test("Meet the care team shows as coming soon, not a dead link", async () => {
   assert.doesNotMatch(footer, /href: '#'/);
   assert.match(footer, /Coming soon/);
 });
+
+test("every linked new patient form, Spanish packet and release form included, is a real PDF", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { FORMS, NEW_PATIENT_PACKET_ES_HREF, RELEASE_OF_INFO_HREF } = await import("../app/src/data/newPatient.ts");
+  const hrefs = FORMS.filter((f) => f.href).map((f) => f.href);
+  assert.ok(hrefs.includes(NEW_PATIENT_PACKET_ES_HREF), "Spanish packet is offered");
+  assert.ok(hrefs.includes(RELEASE_OF_INFO_HREF), "release form is offered");
+  for (const href of hrefs) {
+    const bytes = readFileSync(new URL(`../app/public${href}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", href);
+  }
+  const sliding = FORMS.find((f) => /Sliding-fee/.test(f.label));
+  assert.equal(sliding.href, undefined, "sliding-fee form stays coming soon until we have it");
+});
