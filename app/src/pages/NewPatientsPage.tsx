@@ -3,7 +3,6 @@ import {
   FIRST_VISIT_PREP,
   FORMS,
   PLANS_ACCEPTED,
-  PLANS_NOT_ACCEPTED,
   STEPS,
   WHAT_TO_BRING,
 } from '../data/newPatient'
@@ -147,10 +146,6 @@ export function NewPatientsPage({ onBack }: NewPatientsPageProps) {
             </li>
           ))}
         </ul>
-
-        <p className={styles.notAccepted}>
-          <strong>Not accepted:</strong> {PLANS_NOT_ACCEPTED.join(' · ')}
-        </p>
 
         <div className={styles.sliding}>
           <h3 className={styles.slidingTitle}>Paying out of pocket? Sliding-fee discount</h3>

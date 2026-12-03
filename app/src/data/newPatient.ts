@@ -84,5 +84,3 @@ export const PLANS_ACCEPTED = [
   'Cigna Healthcare',
 ] as const
 
-/** Plans the practice does not accept — listed so new patients aren't surprised. */
-export const PLANS_NOT_ACCEPTED = ['Wellpoint', 'Aetna Better Health', 'Priority Partners'] as const

@@ -518,7 +518,7 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
       {
         heading: 'Partner links and discount codes',
         paragraphs: [
-          'Some of the products and services in the Ask NP Am resource library come with a discount code or a partner link. When you use one, BHW or NP Am (Amaris Murray, CRNP) may earn a commission or another benefit from that company. Using the code does not cost you more, and often saves you money.',
+          'Some of the products and services in the Ask NP Am resource library come with a discount code or a partner link. When you buy through one of these links, BHW earns a commission or another benefit from that company. Using the code does not cost you more, and often saves you money.',
         ],
       },
       {

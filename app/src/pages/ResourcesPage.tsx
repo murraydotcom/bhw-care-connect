@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 import { BodyMap } from '../components/resources/BodyMap'
 import { CrisisStrip } from '../components/CrisisStrip'
-import { COMMUNITY, HANDOUTS } from '../data/resources'
+import { config } from '../config'
+import { COMMUNITY, HANDOUTS, PARTNER_BRANDS } from '../data/resources'
 import styles from './ResourcesPage.module.css'
 
 interface ResourcesPageProps {
@@ -9,6 +10,9 @@ interface ResourcesPageProps {
 }
 
 export function ResourcesPage({ onBack }: ResourcesPageProps) {
+  // Only list handouts that have a real file behind them.
+  const handouts = HANDOUTS.filter((handout) => handout.href)
+
   return (
     <main className="page" id="main">
       <div className={styles.backRow}>
@@ -23,11 +27,12 @@ export function ResourcesPage({ onBack }: ResourcesPageProps) {
           Everything we'd otherwise write on the back of a card
         </h1>
         <p className={styles.heroBody}>
-          Community help in Baltimore, handouts you can print, and NP Am's own shortlist of brands,
-          products and services — organized by the part of you it's for.
+          Community help in Baltimore, all in one place. Handouts you can print and NP Am's own
+          shortlist of products and services are on the way.
         </p>
       </section>
 
+      {config.showRecommendations && (
       <section className={styles.askSection} aria-labelledby="ask-np-am-title">
         <div className={styles.askHead}>
           <div>
@@ -46,14 +51,36 @@ export function ResourcesPage({ onBack }: ResourcesPageProps) {
 
         <BodyMap />
       </section>
+      )}
 
+      {!config.showRecommendations && PARTNER_BRANDS.length > 0 && (
+        <section className={styles.section} aria-labelledby="brands-title">
+          <p className={styles.eyebrow}>Ask NP Am</p>
+          <h2 className={styles.sectionTitle} id="brands-title">
+            Brands NP Am works with
+          </h2>
+          <ul className={styles.brands}>
+            {PARTNER_BRANDS.map((brand) => (
+              <li className={styles.brand} key={brand}>
+                {brand}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.brandsNote}>
+            Ordering links are coming soon. Until then, ask your care team which products are right
+            for you.
+          </p>
+        </section>
+      )}
+
+      {handouts.length > 0 && (
       <section className={styles.section} aria-labelledby="handouts-title">
         <p className={styles.eyebrow}>Education library</p>
         <h2 className={styles.sectionTitle} id="handouts-title">
           Handouts worth printing
         </h2>
         <div className={styles.handouts}>
-          {HANDOUTS.map((handout) => (
+          {handouts.map((handout) => (
             <div className={styles.handout} key={handout.title}>
               <span className={styles.pdfMark} aria-hidden="true">
                 PDF
@@ -75,6 +102,7 @@ export function ResourcesPage({ onBack }: ResourcesPageProps) {
           ))}
         </div>
       </section>
+      )}
 
       <section className={styles.section} aria-labelledby="community-title">
         <p className={styles.eyebrow}>Community resources</p>
