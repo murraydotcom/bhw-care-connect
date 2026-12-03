@@ -95,8 +95,8 @@ export function NewPatientsPage({ onBack }: NewPatientsPageProps) {
             New patient forms
           </h2>
           <p className={styles.note}>
-            Downloadable forms are on the way. For now, we&rsquo;ll have these ready at your first
-            visit or email them ahead — just{' '}
+            Print the packet, fill it out, and bring it to your first visit. No printer? We&rsquo;ll
+            have it ready when you arrive. Questions? Just{' '}
             <a className={styles.link} href={CONTACT.phoneHref}>
               call {CONTACT.phone}
             </a>

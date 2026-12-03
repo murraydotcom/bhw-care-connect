@@ -50,3 +50,14 @@ test("the affiliate disclosure says plainly that BHW earns from partner links", 
   assert.match(text, /BHW earns a commission/);
   assert.doesNotMatch(text, /may earn/);
 });
+
+test("the New Patients page links the printable new patient packet", async () => {
+  const { existsSync, statSync } = await import("node:fs");
+  const { FORMS, NEW_PATIENT_PACKET_HREF } = await import("../app/src/data/newPatient.ts");
+  assert.equal(FORMS[0].href, NEW_PATIENT_PACKET_HREF);
+  const file = new URL(`../app/public${NEW_PATIENT_PACKET_HREF}`, import.meta.url);
+  assert.ok(existsSync(file), "packet PDF is in app/public");
+  assert.ok(statSync(file).size > 100_000);
+  const page = await read("../app/src/pages/NewPatientsPage.tsx");
+  assert.doesNotMatch(page, /Downloadable forms are on the way/);
+});
