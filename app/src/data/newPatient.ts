@@ -54,6 +54,10 @@ export interface PatientForm {
 }
 
 export const NEW_PATIENT_PACKET_HREF = '/forms/BHW-New-Patient-Packet.pdf'
+/** Spanish edition of the same packet (BHW_Packet_ES_PRINT, Nov 23 2026). */
+export const NEW_PATIENT_PACKET_ES_HREF = '/forms/BHW-Paquete-Nuevos-Pacientes-ES.pdf'
+/** Built from Appendix G of the Policy Appendix Forms (controlled draft, Nov 18 2026). */
+export const RELEASE_OF_INFO_HREF = '/forms/BHW-Release-of-Information.pdf'
 
 export const FORMS: PatientForm[] = [
   {
@@ -62,8 +66,14 @@ export const FORMS: PatientForm[] = [
     href: NEW_PATIENT_PACKET_HREF,
   },
   {
-    label: 'Authorization to release records',
-    note: 'Lets us request records from your previous providers.',
+    label: 'Paquete para nuevos pacientes, en español (PDF, 18 páginas)',
+    note: 'El mismo paquete en español: registro y seguro, aviso de privacidad, consentimientos, políticas e historial médico.',
+    href: NEW_PATIENT_PACKET_ES_HREF,
+  },
+  {
+    label: 'Authorization to release records (PDF, 1 page)',
+    note: 'Lets your previous providers send your records to us, or lets us share yours with someone you choose.',
+    href: RELEASE_OF_INFO_HREF,
   },
   {
     label: 'Sliding-fee discount application',
