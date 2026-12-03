@@ -12,13 +12,17 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("office status follows the posted hours in Baltimore time", async () => {
   const { officeStatus } = await import("../app/src/data/contact.ts");
   const at = (iso) => officeStatus(new Date(iso));
-  assert.equal(at("2026-12-02T15:00:00Z"), "Open now · until 5:00"); // Wed 10:00 ET
-  assert.equal(at("2026-12-02T23:00:00Z"), "Closed now · opens tomorrow 8:30"); // Wed 6:00 PM ET
-  assert.equal(at("2026-12-04T17:00:00Z"), "Open now · until 1:00"); // Fri noon ET
-  assert.equal(at("2026-12-04T19:00:00Z"), "Closed now · opens Mon 8:30"); // Fri 2:00 PM ET
-  assert.equal(at("2026-12-06T15:00:00Z"), "Closed now · opens tomorrow 8:30"); // Sun
-  assert.equal(at("2026-12-07T12:00:00Z"), "Opens today at 8:30"); // Mon 7:00 AM ET
-  assert.equal(at("2026-07-06T21:15:00Z"), "Closed now · opens tomorrow 8:30"); // Mon 5:15 PM EDT
+  assert.equal(at("2026-12-02T15:00:00Z"), "Open now · until 4:00"); // Wed 10:00 ET
+  assert.equal(at("2026-12-02T14:15:00Z"), "Opens today at 9:30"); // Wed 9:15 AM ET
+  assert.equal(at("2026-12-02T21:30:00Z"), "Closed now · opens tomorrow 9:30"); // Wed 4:30 PM ET
+  assert.equal(at("2026-12-04T19:00:00Z"), "Open now · until 4:00"); // Fri 2:00 PM ET
+  assert.equal(at("2026-12-04T21:30:00Z"), "Closed now · opens Mon 9:30"); // Fri 4:30 PM ET
+  assert.equal(at("2026-12-06T15:00:00Z"), "Closed now · opens tomorrow 9:30"); // Sun
+  assert.equal(at("2026-12-07T12:00:00Z"), "Opens today at 9:30"); // Mon 7:00 AM ET
+  assert.equal(at("2026-07-06T20:15:00Z"), "Closed now · opens tomorrow 9:30"); // Mon 4:15 PM EDT
+  const { CONTACT } = await import("../app/src/data/contact.ts");
+  assert.equal(CONTACT.hours, "Mon–Fri 9:30–4:00"); // New Patient Packet hours
+  assert.equal(CONTACT.afterHoursPhoneHref, "tel:+12409368216"); // BHW Urgent Line
 });
 
 test("program links never point at the legacy design-prototype pages when the secure portal is on", async () => {
