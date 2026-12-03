@@ -2,6 +2,7 @@ import { CONTACT } from '../data/contact'
 import {
   FIRST_VISIT_PREP,
   FORMS,
+  FORM_LIBRARY,
   PLANS_ACCEPTED,
   STEPS,
   WHAT_TO_BRING,
@@ -111,12 +112,77 @@ export function NewPatientsPage({ onBack }: NewPatientsPageProps) {
                 <span className={styles.formNote}>{form.note}</span>
               </div>
               {form.href ? (
-                <a className={styles.formLink} href={form.href} target="_blank" rel="noopener">
-                  Download →
-                </a>
+                <span className={styles.formLinks}>
+                  <a className={styles.formLink} href={form.href} target="_blank" rel="noopener">
+                    Download →
+                  </a>
+                  {form.fillHref && (
+                    <a className={styles.formLink} href={form.fillHref} target="_blank" rel="noopener">
+                      Rellenar en pantalla →
+                    </a>
+                  )}
+                </span>
               ) : (
                 <span className={styles.formSoon}>Coming soon</span>
               )}
+            </li>
+          ))}
+        </ul>
+
+        <h3 className={styles.h3} id="np-more-forms">
+          Other forms · <span lang="es">Otros formularios</span>
+        </h3>
+        <p className={styles.note}>
+          Your care team may ask for one of these. &ldquo;Print&rdquo; is to print and bring in;
+          &ldquo;Fill in&rdquo; lets you type your answers on screen, then print or save.{' '}
+          <span lang="es">
+            &ldquo;Imprimir&rdquo; para imprimir; &ldquo;Rellenar&rdquo; para escribir en pantalla.
+          </span>
+        </p>
+        <ul className={styles.forms}>
+          {FORM_LIBRARY.map((form) => (
+            <li className={styles.form} key={form.label}>
+              <div className={styles.formText}>
+                <span className={styles.formLabel}>{form.label}</span>
+                {form.labelEs && (
+                  <span className={styles.formNote} lang="es">
+                    {form.labelEs}
+                  </span>
+                )}
+                <span className={styles.formNote}>{form.note}</span>
+              </div>
+              <span className={styles.formLinks}>
+                {form.en && (
+                  <span className={styles.formLang}>
+                    <span className={styles.formLangName}>English</span>
+                    {form.en.print && (
+                      <a className={styles.formLink} href={form.en.print} target="_blank" rel="noopener">
+                        Print
+                      </a>
+                    )}
+                    {form.en.fill && (
+                      <a className={styles.formLink} href={form.en.fill} target="_blank" rel="noopener">
+                        Fill in
+                      </a>
+                    )}
+                  </span>
+                )}
+                {form.es && (
+                  <span className={styles.formLang} lang="es">
+                    <span className={styles.formLangName}>Español</span>
+                    {form.es.print && (
+                      <a className={styles.formLink} href={form.es.print} target="_blank" rel="noopener">
+                        Imprimir
+                      </a>
+                    )}
+                    {form.es.fill && (
+                      <a className={styles.formLink} href={form.es.fill} target="_blank" rel="noopener">
+                        Rellenar
+                      </a>
+                    )}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>

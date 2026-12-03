@@ -51,9 +51,17 @@ export interface PatientForm {
   label: string
   note: string
   href?: string
+  /** Optional fill-on-screen version of the same form. */
+  fillHref?: string
 }
 
 export const NEW_PATIENT_PACKET_HREF = '/forms/BHW-New-Patient-Packet.pdf'
+/** Spanish edition of the same packet (BHW_Packet_ES_PRINT, Nov 23 2026). */
+export const NEW_PATIENT_PACKET_ES_HREF = '/forms/BHW-Paquete-Nuevos-Pacientes-ES.pdf'
+/** Built from Appendix G of the Policy Appendix Forms (controlled draft, Nov 18 2026). */
+export const NEW_PATIENT_PACKET_ES_FILL_HREF = '/forms/BHW-Paquete-Nuevos-Pacientes-ES-Rellenable.pdf'
+
+export const RELEASE_OF_INFO_HREF = '/forms/BHW-Release-of-Information.pdf'
 
 export const FORMS: PatientForm[] = [
   {
@@ -62,12 +70,109 @@ export const FORMS: PatientForm[] = [
     href: NEW_PATIENT_PACKET_HREF,
   },
   {
-    label: 'Authorization to release records',
-    note: 'Lets us request records from your previous providers.',
+    label: 'Paquete para nuevos pacientes, en español (PDF, 18 páginas)',
+    note: 'El mismo paquete en español: registro y seguro, aviso de privacidad, consentimientos, políticas e historial médico.',
+    href: NEW_PATIENT_PACKET_ES_HREF,
+    fillHref: NEW_PATIENT_PACKET_ES_FILL_HREF,
+  },
+  {
+    label: 'Authorization to release records (PDF, 1 page)',
+    note: 'Lets your previous providers send your records to us, or lets us share yours with someone you choose.',
+    href: RELEASE_OF_INFO_HREF,
   },
   {
     label: 'Sliding-fee discount application',
     note: 'Only if you’re paying out of pocket and want to apply.',
+  },
+]
+
+/** One language's copy of a form: a print version, a fill-on-screen version, or both. */
+export interface FormVersion {
+  print?: string
+  fill?: string
+}
+
+/** A single form offered in English, Spanish, or both. */
+export interface FormLibraryItem {
+  label: string
+  labelEs?: string
+  note: string
+  en?: FormVersion
+  es?: FormVersion
+}
+
+const F = (name: string) => `/forms/${name}.pdf`
+
+/**
+ * Individual forms, English and Spanish, from the practice's own form set
+ * (Dec 3). Blank forms only. Print = to print and bring in; Fill = fill in
+ * on screen, then print or save.
+ */
+export const FORM_LIBRARY: FormLibraryItem[] = [
+  {
+    label: 'Pre-visit questionnaire',
+    labelEs: 'Cuestionario previo a la visita',
+    note: 'Tell us what’s going on before your visit.',
+    en: { print: F('BHW-Pre-Visit-Questionnaire-EN-Print'), fill: F('BHW-Pre-Visit-Questionnaire-EN-Fillable') },
+    es: { print: F('BHW-Pre-Visit-Questionnaire-ES-Imprimir'), fill: F('BHW-Pre-Visit-Questionnaire-ES-Rellenable') },
+  },
+  {
+    label: 'Mood & anxiety check-in (PHQ-9 and GAD-7)',
+    labelEs: 'Chequeo de ánimo y ansiedad',
+    note: 'A short check-in on mood and worry over the last two weeks.',
+    en: { print: F('BHW-Mood-Check-In-EN-Print'), fill: F('BHW-Mood-Check-In-EN-Fillable') },
+    es: { print: F('BHW-Mood-Check-In-ES-Imprimir'), fill: F('BHW-Mood-Check-In-ES-Rellenable') },
+  },
+  {
+    label: 'Financial & consent authorization',
+    labelEs: 'Autorización financiera y de consentimiento',
+    note: 'Billing, insurance and consent to care. Please read, then sign.',
+    en: { print: F('BHW-Financial-Consent-EN-Print'), fill: F('BHW-Financial-Consent-EN-Fillable') },
+    es: { print: F('BHW-Financial-Consent-ES-Imprimir'), fill: F('BHW-Financial-Consent-ES-Rellenable') },
+  },
+  {
+    label: 'Privacy notice acknowledgment',
+    labelEs: 'Acuse de recibo del aviso de privacidad',
+    note: 'Confirms you received our Notice of Privacy Practices.',
+    en: { fill: F('BHW-NPP-Acknowledgment-EN-Fillable') },
+    es: { print: F('BHW-NPP-Acknowledgment-ES-Imprimir'), fill: F('BHW-NPP-Acknowledgment-ES-Rellenable') },
+  },
+  {
+    label: 'Notice of Privacy Practices',
+    labelEs: 'Aviso de prácticas de privacidad',
+    note: 'How we use and protect your health information, and your rights.',
+    es: { print: F('BHW-Aviso-Practicas-Privacidad-ES') },
+  },
+  {
+    label: 'Office policies',
+    note: 'Hours, phone lines, and how we work together. Keep this copy.',
+    en: { print: F('BHW-Office-Policies-EN') },
+  },
+  {
+    label: 'Urgent visit check-in',
+    note: 'For a same-day sick visit.',
+    en: { print: F('BHW-Urgent-Visit-EN-Print'), fill: F('BHW-Urgent-Visit-EN-Fillable') },
+  },
+  {
+    label: 'Controlled medications',
+    labelEs: 'Medicamentos controlados',
+    note: 'Only if you take, or are asking about, a controlled medication.',
+    en: { print: F('BHW-Controlled-Medications-EN-Print'), fill: F('BHW-Controlled-Medications-EN-Fillable') },
+    es: { print: F('BHW-Controlled-Medications-ES-Imprimir') },
+  },
+  {
+    label: 'Substance use pre-visit questionnaire',
+    labelEs: 'Cuestionario previo sobre uso de sustancias',
+    note: 'Confidential. Only if your visit is about substance use care.',
+    en: { print: F('BHW-SUD-Pre-Visit-EN-Print'), fill: F('BHW-SUD-Pre-Visit-EN-Fillable') },
+    es: { print: F('BHW-SUD-Pre-Visit-ES-Imprimir'), fill: F('BHW-SUD-Pre-Visit-ES-Rellenable') },
+  },
+  {
+    label: 'Substance use records consent (42 CFR Part 2)',
+    labelEs: 'Consentimiento para registros de uso de sustancias',
+    note: 'Lets us share substance use treatment records, only with the people you choose.',
+    en: { print: F('BHW-Part2-Consent-EN-Print'), fill: F('BHW-Part2-Consent-EN-Fillable') },
+    es: { print: F('BHW-Part2-Consent-ES-Imprimir'), fill: F('BHW-Part2-Consent-ES-Rellenable') },
   },
 ]
 
