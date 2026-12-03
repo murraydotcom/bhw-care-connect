@@ -20,6 +20,9 @@ export type LegalSlug =
   | 'nondiscrimination'
   | 'patient-rights'
   | 'request-records'
+  | 'terms'
+  | 'accessibility'
+  | 'affiliate-disclosure'
 
 export interface LegalSection {
   id?: string
@@ -379,6 +382,162 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPageContent> = {
         paragraphs: [
           'We will give you a copy or a summary, usually within 30 days of your request, and we may charge a reasonable, cost-based fee. If we say no to a correction, we will tell you why in writing within 60 days.',
         ],
+      },
+    ],
+  },
+  terms: {
+    slug: 'terms',
+    eyebrow: 'Legal',
+    title: 'Terms of Use',
+    summary: 'The ground rules for using mybhw.com, BHW Care Connect and the myBHW patient portal.',
+    status: 'draft',
+    effective: 'Draft, not yet in effect',
+    sections: [
+      {
+        heading: 'Using this site',
+        paragraphs: [
+          `This website, mybhw.com, is run by Baltimore Healthcare and Wellness, ${OFFICE}. By using it, you agree to these terms. If you do not agree, please do not use the site, and call us at ${PHONE} instead.`,
+        ],
+      },
+      {
+        heading: 'Not for emergencies',
+        paragraphs: [
+          'Messages sent through this site are not watched around the clock. Do not use the site for anything urgent. In an emergency, call 911. For the Suicide & Crisis Lifeline, call or text 988.',
+          `After hours, call the BHW Urgent Line at ${CONTACT.afterHoursPhone}.`,
+        ],
+      },
+      {
+        heading: 'Not medical advice',
+        paragraphs: [
+          'Information on this site, including handouts, recommendations and resource lists, is general education. It is not medical advice for you and does not replace a visit with your clinician. Using the site does not by itself make you a BHW patient.',
+        ],
+      },
+      {
+        heading: 'Your patient portal account',
+        bullets: [
+          'Use only your own account, or one you are legally allowed to use for someone else, such as a child or a person you are guardian for.',
+          'Keep the email or phone number you sign in with secure. Do not share your one-time sign-in codes with anyone.',
+          'Tell us right away if you think someone else has used your account.',
+          'Give us accurate information, and let us know when it changes.',
+        ],
+      },
+      {
+        heading: 'What you may not do',
+        bullets: [
+          'Use the site for anything unlawful, or to harass or threaten anyone.',
+          'Try to get into accounts, records or parts of the site that are not yours.',
+          'Interfere with the site, overload it, or copy it with automated tools.',
+          'Send information you know is false.',
+        ],
+      },
+      {
+        heading: 'Our content',
+        paragraphs: [
+          'The text, handouts, images, logos and design on this site belong to BHW or the people who licensed them to us. You may print or save pages for your own personal use. Please ask us before you copy or share them for any other purpose.',
+        ],
+      },
+      {
+        heading: 'Links to other sites',
+        paragraphs: [
+          'Some pages link to sites run by others, such as community programs or companies whose products we recommend. We do not control those sites, and their own terms and privacy policies apply. Our Affiliate Disclosure explains when we may benefit from a link.',
+        ],
+      },
+      {
+        heading: 'Availability and changes',
+        paragraphs: [
+          'We work to keep the site accurate and running, but it may sometimes be unavailable or out of date. We may change or stop parts of the site at any time. If we change these terms, we will post the new version here with its effective date.',
+        ],
+      },
+      {
+        heading: 'Your privacy',
+        paragraphs: [
+          'Our Website Privacy Policy explains what the site collects. Our Notice of Privacy Practices explains how we protect your health information.',
+        ],
+      },
+      {
+        heading: 'Questions',
+        paragraphs: [`Call ${PHONE}, or write to us at ${OFFICE}.`],
+      },
+    ],
+  },
+
+  accessibility: {
+    slug: 'accessibility',
+    eyebrow: 'Legal',
+    title: 'Accessibility Statement',
+    summary: 'We want everyone to be able to use mybhw.com, including people with disabilities.',
+    status: 'draft',
+    effective: 'Draft, not yet in effect',
+    sections: [
+      {
+        heading: 'Our goal',
+        paragraphs: [
+          'We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA across mybhw.com, BHW Care Connect and the myBHW patient portal. We test as we build and fix problems as we find them.',
+        ],
+      },
+      {
+        heading: 'What we have built in',
+        bullets: [
+          'A “Skip to content” link, and pages you can use with a keyboard alone.',
+          'Labels on every form field, and buttons that tell screen readers when they are switched on.',
+          'Status messages that screen readers announce as they change.',
+          'A light and a dark look, and less motion for people who turn on “reduce motion” in their device settings.',
+          'Pages that fit phones and tablets without sideways scrolling.',
+        ],
+      },
+      {
+        heading: 'What we are still working on',
+        bullets: [
+          'The body map in the resource library uses a temporary figure. Every area it shows is also listed in text.',
+          'Some handouts are PDFs that may not read well with every screen reader. Ask us and we will give you the same information in another format.',
+        ],
+      },
+      {
+        heading: 'Other ways to reach us',
+        paragraphs: [
+          `If any part of the site does not work for you, you can do the same thing by phone at ${PHONE}, or in person at the front desk. Free sign-language interpreters, large print and other aids are available. See our Nondiscrimination & Language Assistance page.`,
+        ],
+      },
+      {
+        heading: 'Tell us about a problem',
+        paragraphs: [
+          `If something on the site is hard to use, call ${PHONE} or send a note through Just Ask and choose “Something else”. Tell us the page and what went wrong. We will get back to you within 2 business days.`,
+        ],
+      },
+    ],
+  },
+
+  'affiliate-disclosure': {
+    slug: 'affiliate-disclosure',
+    eyebrow: 'Legal',
+    title: 'Affiliate Disclosure',
+    summary: 'When NP Am recommends a product or service, here is how any discount codes and partner links work.',
+    status: 'draft',
+    effective: 'Draft, not yet in effect',
+    sections: [
+      {
+        heading: 'Partner links and discount codes',
+        paragraphs: [
+          'Some of the products and services in the Ask NP Am resource library come with a discount code or a partner link. When you use one, BHW or NP Am (Amaris Murray, CRNP) may earn a commission or another benefit from that company. Using the code does not cost you more, and often saves you money.',
+        ],
+      },
+      {
+        heading: 'How we choose what to recommend',
+        bullets: [
+          'We recommend only what we would suggest to our own patients and families.',
+          'A partnership never decides what we recommend. Many items on the list earn us nothing.',
+          'Where a store brand, generic or free option works just as well, we say so.',
+        ],
+      },
+      {
+        heading: 'Your care comes first',
+        paragraphs: [
+          'You never have to buy anything we recommend, and choosing not to will never affect your care. A recommendation on this site is general education, not advice for you. Ask your clinician before starting a supplement or product, especially if you take medicines.',
+        ],
+      },
+      {
+        heading: 'Questions',
+        paragraphs: [`If you want to know whether a specific link or code benefits BHW, ask us at ${PHONE}.`],
       },
     ],
   },

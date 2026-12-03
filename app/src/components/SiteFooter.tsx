@@ -20,15 +20,14 @@ const PATIENT_LINKS: { label: string; href: string }[] = [
   { label: 'Request your records', href: legalHref('request-records') },
 ]
 
-// Pages still waiting on their wording keep href "#" until BHW supplies it.
 const LEGAL_LINKS: { label: string; href: string }[] = [
   { label: 'Privacy Policy', href: legalHref('privacy') },
   { label: 'Notice of Privacy Practices (HIPAA)', href: legalHref('notice-of-privacy-practices') },
-  { label: 'Terms of Use', href: '#' },
-  { label: 'Accessibility Statement', href: '#' },
+  { label: 'Terms of Use', href: legalHref('terms') },
+  { label: 'Accessibility Statement', href: legalHref('accessibility') },
   { label: 'Nondiscrimination & Language Assistance', href: legalHref('nondiscrimination') },
   { label: 'Patient Rights & Responsibilities', href: legalHref('patient-rights') },
-  { label: 'Affiliate disclosure', href: '#' },
+  { label: 'Affiliate disclosure', href: legalHref('affiliate-disclosure') },
   { label: 'Cookie preferences', href: legalHref('privacy', 'cookies') },
 ]
 

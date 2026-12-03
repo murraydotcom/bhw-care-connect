@@ -31,11 +31,30 @@ test("only a page still marked draft shows the draft banner", async () => {
   const { LEGAL_PAGES } = await import("../app/src/data/legal.ts");
   const page = await read("../app/src/pages/LegalPage.tsx");
   assert.match(page, /content\.status === 'draft'/);
-  // Amaris reviewed all six on December 2, 2026.
+  // Amaris reviewed the first six on December 2, 2026. The last three wait on her review.
+  const drafts = ["terms", "accessibility", "affiliate-disclosure"];
   for (const p of Object.values(LEGAL_PAGES)) {
-    assert.equal(p.status, "approved", p.slug);
-    assert.doesNotMatch(p.effective, /Draft/, p.slug);
+    if (drafts.includes(p.slug)) {
+      assert.equal(p.status, "draft", p.slug);
+      assert.match(p.effective, /not yet in effect/, p.slug);
+    } else {
+      assert.equal(p.status, "approved", p.slug);
+      assert.doesNotMatch(p.effective, /Draft/, p.slug);
+    }
   }
+});
+
+test("no footer legal link is left pointing nowhere", async () => {
+  const footer = await read("../app/src/components/SiteFooter.tsx");
+  const legal = footer.slice(footer.indexOf("LEGAL_LINKS"), footer.indexOf("interface SiteFooterProps"));
+  assert.doesNotMatch(legal, /href: '#'/);
+});
+
+test("the resource library's disclosure links to the full affiliate page", async () => {
+  const map = await read("../app/src/components/resources/BodyMap.tsx");
+  assert.match(map, /legalHref\('affiliate-disclosure'\)/);
+  const { LEGAL_PAGES } = await import("../app/src/data/legal.ts");
+  assert.match(JSON.stringify(LEGAL_PAGES["affiliate-disclosure"]), /commission/);
 });
 
 test("the Good Faith Estimate keeps the federal thresholds and contacts", async () => {
