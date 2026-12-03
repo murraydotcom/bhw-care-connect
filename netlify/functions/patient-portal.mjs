@@ -1,5 +1,6 @@
 import {
   signHealthCorePatientToken,
+  signHealthCoreProxyToken,
   verifyCareConnectPatientSession,
 } from "./_shared/patient-session.mjs";
 import { asLambdaHandler } from "./_shared/lambda-adapter.mjs";
@@ -49,18 +50,51 @@ export function createPatientPortalHandler({
     const sessionToken = String(request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const session = verifyCareConnectPatientSession(sessionToken, env.SESSION_SECRET, now());
     if (!session) return json(401, { ok: false, error: "Please sign in again." });
-    if (!session.bhwPatientId) {
+    // Whose record: the patient's own, or a child linked to this parent.
+    // The browser only ever sees opaque keys, never BHW record IDs.
+    const choices = [
+      ...(session.bhwPatientId ? [{
+        record: { key: "self", name: String(session.patientName || "You").slice(0, 100), accessType: "self" },
+        bhwPatientId: session.bhwPatientId,
+      }] : []),
+      ...(session.proxyLinks || []).map((link) => ({
+        record: {
+          key: link.linkId,
+          name: String(link.preferredName || "Child").slice(0, 100),
+          accessType: "proxy",
+          relationship: link.relationship,
+        },
+        bhwPatientId: link.bhwPatientId,
+        link,
+      })),
+    ];
+    if (!choices.length) {
       return json(409, { ok: false, error: "We verified you, but your dashboard is not linked yet. Please call the office for help." });
     }
+    const requested = String(new URL(request.url).searchParams.get("record") || "").trim();
+    if (requested && requested !== "self" && !/^GL-[a-f0-9]{12}$/.test(requested)) {
+      return json(400, { ok: false, error: "Choose a record from your list." });
+    }
+    const chosen = requested ? choices.find((choice) => choice.record.key === requested) : choices[0];
+    if (!chosen) return json(403, { ok: false, error: "Not authorized for that record." });
+    const viewing = chosen.record;
+    const records = choices.map((choice) => choice.record);
 
-    const upstreamToken = signHealthCorePatientToken(
-      session,
-      env.CARE_CONNECT_PATIENT_TOKEN_SECRET,
-      now(),
-    );
+    let upstreamToken;
+    try {
+      upstreamToken = viewing.accessType === "self"
+        ? signHealthCorePatientToken(session, env.CARE_CONNECT_PATIENT_TOKEN_SECRET, now())
+        : signHealthCoreProxyToken(
+            chosen.link,
+            env.CARE_CONNECT_PATIENT_TOKEN_SECRET,
+            now(),
+          );
+    } catch {
+      return json(403, { ok: false, error: "Please sign in again." });
+    }
     try {
       const response = await fetchImpl(
-        `${baseUrl}/v1/patient-portal/${encodeURIComponent(session.bhwPatientId)}/dashboard`,
+        `${baseUrl}/v1/patient-portal/${encodeURIComponent(chosen.bhwPatientId)}/dashboard`,
         {
           method: "GET",
           redirect: 'error',
@@ -74,7 +108,7 @@ export function createPatientPortalHandler({
         if (response.status === 404) return json(404, { ok: false, error: "Your dashboard is not ready yet." });
         return json(502, { ok: false, error: "The patient dashboard could not be loaded." });
       }
-      return json(200, { ok: true, dashboard: body.dashboard });
+      return json(200, { ok: true, dashboard: body.dashboard, viewing, records });
     } catch {
       return json(502, { ok: false, error: "The patient dashboard could not be loaded." });
     }
