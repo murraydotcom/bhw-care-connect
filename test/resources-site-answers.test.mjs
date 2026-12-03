@@ -61,3 +61,10 @@ test("the New Patients page links the printable new patient packet", async () =>
   const page = await read("../app/src/pages/NewPatientsPage.tsx");
   assert.doesNotMatch(page, /Downloadable forms are on the way/);
 });
+
+test("Meet the care team shows as coming soon, not a dead link", async () => {
+  const footer = await read("../app/src/components/SiteFooter.tsx");
+  assert.match(footer, /\{ label: 'Meet the care team' \}/);
+  assert.doesNotMatch(footer, /href: '#'/);
+  assert.match(footer, /Coming soon/);
+});

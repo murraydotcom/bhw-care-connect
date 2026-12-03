@@ -4,12 +4,13 @@ import { legalHref } from '../data/legal'
 import { PROGRAMS } from '../data/programs'
 import styles from './SiteFooter.module.css'
 
-const CARE_LINKS: { label: string; href: string }[] = [
+// A link with no href shows as plain text marked "coming soon".
+const CARE_LINKS: { label: string; href?: string }[] = [
   ...PROGRAMS.map((program) => ({
     label: program.key === 'mm' ? 'Mind & Mood' : program.name,
     href: program.href,
   })),
-  { label: 'Meet the care team', href: '#' },
+  { label: 'Meet the care team' },
 ]
 
 const PATIENT_LINKS: { label: string; href: string }[] = [
@@ -56,11 +57,17 @@ export function SiteFooter({ onOpenResources }: SiteFooterProps) {
 
         <div className={styles.column}>
           <p className={styles.columnHead}>Care</p>
-          {CARE_LINKS.map(({ label, href }) => (
-            <a className={styles.link} href={href} key={label}>
-              {label}
-            </a>
-          ))}
+          {CARE_LINKS.map(({ label, href }) =>
+            href ? (
+              <a className={styles.link} href={href} key={label}>
+                {label}
+              </a>
+            ) : (
+              <span className={styles.soon} key={label}>
+                {label} <span className={styles.soonTag}>Coming soon</span>
+              </span>
+            ),
+          )}
         </div>
 
         <div className={styles.column}>
