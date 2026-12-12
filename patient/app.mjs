@@ -23,6 +23,10 @@ import { CHECKIN_PROGRAM_IDS, createVitalsSubmitHandler } from "./vitals-form.mj
 const auth = { mode: "email", sent: false, methodId: null };
 const PREVIEW_STATE_KEY = "bhw_patient_blueprint_preview_state_v2";
 const NUTRITION_PREVIEW_STATE_KEY = "bhw_patient_nutrition_preview_state_v1";
+// A care-team link (mybhw.com/patient?invite=…) waits here through sign-in. It opens
+// nothing by itself: the server checks it against the signed-in patient first.
+const PENDING_INVITE_KEY = "bhw_patient_pending_invite_v1";
+const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,64}$/;
 const PROGRAM_MARKS = {
   "primary-care": "/hm-assets/bhw-emblem.png",
   "mind-mood": "/assets/mind-mood-logo.png",
@@ -1541,6 +1545,54 @@ function signOut() {
   location.reload();
 }
 
+function capturePendingInvite() {
+  const url = new URL(location.href);
+  const token = url.searchParams.get("invite");
+  if (token === null) return false;
+  url.searchParams.delete("invite");
+  // Take the link token out of the address bar and history right away.
+  history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  if (!INVITE_TOKEN_PATTERN.test(token)) return false;
+  sessionStorage.setItem(PENDING_INVITE_KEY, token);
+  return true;
+}
+
+function showInviteNotice(message, state) {
+  const notice = $("invite-notice");
+  notice.textContent = message;
+  notice.dataset.state = state;
+  notice.hidden = false;
+}
+
+async function openPendingInvite() {
+  const invite = sessionStorage.getItem(PENDING_INVITE_KEY);
+  if (!invite || isLocalPreview) return;
+  // One try per link: the token leaves this browser before the check runs.
+  sessionStorage.removeItem(PENDING_INVITE_KEY);
+  try {
+    const response = await fetch("/api/patient-portal/invite", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionStorage.getItem(SESSION_KEY) || ""}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ invite }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "We couldn't open your link right now.");
+    if (!body.usable) {
+      showInviteNotice(body.message || "This link has expired or doesn't match this account.", "unusable");
+      return;
+    }
+    if (body.destination === "nutrition-intelligence") {
+      showInviteNotice("Your care team sent you the nutrition questionnaire. It's below, and you can save and finish later.", "usable");
+      const section = $("nutrition-intelligence");
+      section.scrollIntoView({ block: "start" });
+      $("nutrition-intelligence-title").setAttribute("tabindex", "-1");
+      $("nutrition-intelligence-title").focus({ preventScroll: true });
+    }
+  } catch (error) {
+    showInviteNotice(error.message || "We couldn't open your link right now.", "unusable");
+  }
+}
+
 function openRequestedCarePage(dashboard) {
   // Only this fixed internal destination is accepted; never redirect to arbitrary query URLs.
   const requested = new URLSearchParams(location.search).get("next") || "";
@@ -1554,6 +1606,7 @@ function openRequestedCarePage(dashboard) {
     return;
   }
   renderDashboard(dashboard);
+  void openPendingInvite();
 }
 
 $("login-form").addEventListener("submit", submitLogin);
@@ -1589,6 +1642,8 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && atlasPopoverOpen) closeAtlasPopover(true);
 });
 
+const hasPendingInvite = capturePendingInvite();
+
 if (isLocalPreview) {
   renderDashboard(previewDashboard());
 } else if (sessionStorage.getItem(SESSION_KEY)) {
@@ -1597,4 +1652,7 @@ if (isLocalPreview) {
     sessionStorage.removeItem(SESSION_KEY);
     setStatus(error.message || "Please sign in again.");
   });
+}
+if (hasPendingInvite && !isLocalPreview && !sessionStorage.getItem(SESSION_KEY)) {
+  setStatus("Sign in to open what your care team sent you.");
 }
