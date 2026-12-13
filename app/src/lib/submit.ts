@@ -7,7 +7,8 @@ import type { RouteKey } from '../data/triage'
  *
  *  Just Ask leaves the browser only through the same-origin Netlify function,
  *  which holds the server-side Care Connect credential and forwards to the
- *  Google-native intake. Transition-of-care notice is still a local demo.
+ *  Google-native intake. "Tell us you were seen" uses that same intake on the
+ *  clinical queue.
  *
  *  Before wiring a real endpoint, please note:
  *
@@ -47,6 +48,10 @@ export interface TriageReceipt {
 }
 
 export interface VisitNotice {
+  /** Stable across retries of the same notice so the server can replay it safely. */
+  submissionId: string
+  name: string
+  dob: string
   place: string
   when: string
   note: string
@@ -54,7 +59,7 @@ export interface VisitNotice {
 }
 
 function logForDevelopment(label: string, payload: unknown) {
-  if (import.meta.env.DEV) {
+  if (import.meta.env?.DEV) {
     console.info(`[BHW Care Connect] ${label} (stub — nothing was sent)`, payload)
   }
 }
@@ -95,13 +100,35 @@ export async function submitTriage(submission: TriageSubmission): Promise<Triage
   return settle({ reference: 'REQ-BHW0000-LOCAL' })
 }
 
+/** One-line staff summary for a transition-of-care heads-up. */
+export function visitNoticeSummary(notice: Pick<VisitNotice, 'place' | 'when' | 'note'>): string {
+  return [
+    'Transition of care: patient reports being seen outside BHW (Tell us you were seen).',
+    `Where: ${notice.place || 'not given'}.`,
+    `When: ${notice.when || 'not given'}.`,
+    `Patient note: ${notice.note.trim() || 'none'}`,
+  ].join(' ')
+}
+
 /**
- * "Tell us you were seen" — a heads-up to the transition-of-care nurse after an
- * ER, urgent care or hospital visit.
+ * "Tell us you were seen" — a heads-up after an ER, urgent care or hospital
+ * visit. It goes through the same signed patient-request intake as Just Ask,
+ * on the clinical queue, so it reaches a real person. Production fails closed:
+ * the patient sees an error and the office phone number, never a false "sent".
  */
-export async function submitVisitNotice(notice: VisitNotice): Promise<void> {
+export async function submitVisitNotice(notice: VisitNotice): Promise<TriageReceipt> {
   logForDevelopment('transition-of-care notice', notice)
-  await settle(null)
+  return submitTriage({
+    submissionId: notice.submissionId,
+    route: 'clinical',
+    routeLabel: 'Transition of care',
+    freeText: notice.note,
+    answers: { place: notice.place, when: notice.when, note: notice.note },
+    name: notice.name,
+    dob: notice.dob,
+    summary: visitNoticeSummary(notice),
+    submittedAt: notice.submittedAt,
+  })
 }
 
 export interface ReviewSubmission {
@@ -123,10 +150,9 @@ export interface ReviewReceipt {
 const REVIEW_ENDPOINT = '/.netlify/functions/submit-review'
 
 /**
- * Send a patient rating + comment to the Patient Reviews store. Unlike the two
- * stubs above, this posts to the real function when one is deployed; in the
- * local dev demo (no function) it resolves with the built-in Google link so the
- * flow can still be exercised.
+ * Send a patient rating + comment to the Patient Reviews store. Production
+ * fails closed so a patient never sees "sent" for a review that was not saved;
+ * only local development (no function) resolves with the built-in Google link.
  */
 export async function submitReview(review: ReviewSubmission): Promise<ReviewReceipt> {
   logForDevelopment('patient review', review)
@@ -136,12 +162,13 @@ export async function submitReview(review: ReviewSubmission): Promise<ReviewRece
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(review),
     })
-    if (res.ok) {
-      const data = await res.json()
+    const data = await res.json().catch(() => ({}))
+    if (res.ok && data.ok !== false) {
       return { googleUrl: data.googleUrl, reviewId: data.reviewId ?? null }
     }
-  } catch {
-    /* fall through to the demo receipt */
+    throw new Error(typeof data.error === 'string' ? data.error : 'The review was not saved.')
+  } catch (error) {
+    if (!import.meta.env.DEV) throw error
   }
   return settle({ googleUrl: 'https://share.google/cQNnl8gbsXqKB7oGM', reviewId: null })
 }

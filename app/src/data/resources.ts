@@ -368,3 +368,9 @@ export const COMMUNITY: CommunityResource[] = [
     cta: 'Get enrolled',
   },
 ]
+
+/**
+ * Supplement brands NP Am works with, listed by name only. No links or codes
+ * until the practice has its own store or affiliate link for each (Dec 3, Amaris).
+ */
+export const PARTNER_BRANDS: readonly string[] = ['Thorne', 'Pure Encapsulations', 'Nordic Naturals']

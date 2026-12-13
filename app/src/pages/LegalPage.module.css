@@ -1,0 +1,118 @@
+.backRow {
+  margin: 8px 0 4px;
+}
+
+.back {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fg-muted);
+  padding: 8px 0;
+}
+
+.back:hover {
+  color: var(--fg-strong);
+}
+
+.article {
+  max-width: 72ch;
+}
+
+.hero {
+  margin-top: 8px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--brand-clay);
+}
+
+.heroTitle {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-4xl);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-strong);
+}
+
+.heroBody {
+  margin: 0 0 12px;
+  font-size: var(--text-lg);
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+
+.effective {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fg-subtle);
+}
+
+.draft {
+  margin: 16px 0 0;
+  border-radius: var(--radius-md);
+  background: var(--accent-quiet);
+  color: var(--accent-quiet-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 12px 16px;
+}
+
+.section {
+  margin-top: 36px;
+  scroll-margin-top: 96px;
+}
+
+.h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg-strong);
+}
+
+.body {
+  margin: 0 0 12px;
+  font-size: var(--text-base, 1rem);
+  color: var(--fg);
+  line-height: var(--leading-relaxed);
+  text-wrap: pretty;
+}
+
+.list {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item {
+  font-size: var(--text-base, 1rem);
+  color: var(--fg);
+  line-height: var(--leading-relaxed);
+  overflow-wrap: anywhere;
+}
+
+.contact {
+  margin: 44px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--divider);
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
+.contact a {
+  color: var(--link);
+  font-weight: 600;
+}

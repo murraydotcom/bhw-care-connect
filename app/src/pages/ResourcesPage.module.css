@@ -109,6 +109,31 @@
   color: var(--fg-strong);
 }
 
+/* Brands NP Am works with: names only, no links until the practice has its own. */
+.brands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  padding: 10px 16px;
+  font-weight: 500;
+  color: var(--fg-strong);
+}
+
+.brandsNote {
+  margin: 14px 0 0;
+  font-size: var(--text-sm);
+  color: var(--fg-muted);
+}
+
 /* Education handouts. */
 .handouts {
   display: grid;

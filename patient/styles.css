@@ -117,6 +117,8 @@ input:focus { border-color: var(--sage); outline: 0; box-shadow: 0 0 0 3px rgba(
 .button:disabled { opacity: .55; cursor: wait; }
 .link-button { margin-top: 13px; padding: 0; border: 0; background: none; color: var(--blue); font-size: 12px; text-decoration: underline; }
 .status { min-height: 24px; margin-top: 16px; color: var(--sage); font-size: 13px; }
+.invite-notice { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; border-left: 4px solid var(--sage); background: color-mix(in srgb, var(--sage) 10%, transparent); font-size: 14px; line-height: 1.5; }
+.invite-notice[data-state="unusable"] { border-left-color: var(--bronze, #a6763a); }
 .fine { margin-top: 18px !important; font-size: 11px !important; }
 
 .dashboard-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 28px; }
@@ -1644,3 +1646,23 @@ body.portal-open .shell {
 #message-form input:not([type=checkbox]), #message-form select, #message-form textarea { width:100%; }
 .message-checkbox input { width:auto; }
 @media(max-width:700px){ .messaging-columns { grid-template-columns:1fr; } }
+
+/* Add-to-home-screen tip (app-install.mjs). Hidden unless the browser can install. */
+.install-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid rgba(79, 107, 85, .28); border-radius: 12px; background: rgba(255, 255, 255, .72); color: inherit; font-size: 14px; }
+.install-tip[hidden] { display: none; }
+.install-tip p { flex: 1 1 14rem; margin: 0; }
+.install-tip button { min-height: 40px; padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 650; cursor: pointer; }
+.install-tip-action { border: 0; background: #4f6b55; color: #fff; }
+.install-tip-close { border: 1px solid rgba(79, 107, 85, .4); background: transparent; color: inherit; }
+
+/* Provider-picked Blueprint dots: area, watched labs and goal */
+.atlas-callout[hidden] { display: none; }
+.insight-area { margin: 4px 0 0; color: var(--program-glow, inherit); font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.insight-labs, .insight-goal { margin-top: 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--program-signal, #f0b43a) 30%, transparent); border-radius: 12px; }
+.insight-labs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.insight-labs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.insight-labs li strong { flex: 1 1 100%; }
+.insight-lab-value { font-weight: 760; }
+.insight-lab-goal, .insight-lab-date { font-size: 12px; opacity: .8; }
+.insight-goal strong { display: block; margin-top: 6px; }
+.insight-note { margin-top: 10px; font-style: italic; }

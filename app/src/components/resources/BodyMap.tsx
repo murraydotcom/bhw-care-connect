@@ -2,6 +2,7 @@ import { useId, useState, type CSSProperties } from 'react'
 import { config } from '../../config'
 import { REGIONS, type Region } from '../../data/resources'
 import styles from './BodyMap.module.css'
+import { legalHref } from '../../data/legal'
 
 const SIDE_CLASS = {
   left: styles.regionLeft,
@@ -110,7 +111,8 @@ function RecommendationPanel({ region, id }: RecommendationPanelProps) {
 
       <p className={styles.disclosure}>
         Some links are affiliate or discount partnerships. They never change what we recommend, and
-        nothing here replaces your clinician's advice.
+        nothing here replaces your clinician's advice.{' '}
+        <a href={legalHref('affiliate-disclosure')}>Read our affiliate disclosure</a>.
       </p>
     </div>
   )

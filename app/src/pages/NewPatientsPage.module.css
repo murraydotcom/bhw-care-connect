@@ -305,18 +305,6 @@
 }
 
 /* Insurance / sliding-fee */
-.notAccepted {
-  margin: 16px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--divider);
-  font-size: var(--text-sm);
-  color: var(--fg-muted);
-}
-
-.notAccepted strong {
-  color: var(--fg-strong);
-}
-
 .sliding {
   margin-top: 16px;
   border-radius: var(--radius-md);

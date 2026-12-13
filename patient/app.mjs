@@ -1,6 +1,7 @@
 import { mountPatientMessages } from './messages.mjs?v=messaging-2';
 import { returnedLabPanels, renderVisitSummaries } from './visit-handoffs.mjs?v=handoffs-1';
 import { renderBlueprintTasks } from './blueprint-tasks.mjs';
+import { areaPicturePosition, bodyMapDots, findBodyArea, patientWatchedLabs, picturePointToLayer } from "./body-areas.mjs?v=provider-dots-2";
 import { getProgramSystemContext, resolveProgramId, visiblePrograms, visibleSystems } from "./page-registry.mjs?v=interactive-atlas-1";
 import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, previewDashboard } from "./portal-data.mjs?v=interactive-atlas-1";
 import {
@@ -22,6 +23,10 @@ import { CHECKIN_PROGRAM_IDS, createVitalsSubmitHandler } from "./vitals-form.mj
 const auth = { mode: "email", sent: false, methodId: null };
 const PREVIEW_STATE_KEY = "bhw_patient_blueprint_preview_state_v2";
 const NUTRITION_PREVIEW_STATE_KEY = "bhw_patient_nutrition_preview_state_v1";
+// A care-team link (mybhw.com/patient?invite=…) waits here through sign-in. It opens
+// nothing by itself: the server checks it against the signed-in patient first.
+const PENDING_INVITE_KEY = "bhw_patient_pending_invite_v1";
+const INVITE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,64}$/;
 const PROGRAM_MARKS = {
   "primary-care": "/hm-assets/bhw-emblem.png",
   "mind-mood": "/assets/mind-mood-logo.png",
@@ -854,8 +859,9 @@ function renderPrograms(dashboard) {
 
 function approvedBlueprintMappings() {
   const mapping = currentDashboard?.blueprintMapping;
-  if (!mapping || !["clinician-reviewed", "completed", "approved", "ready-to-share"].includes(mapping.status)) return [];
-  return (mapping.items || []).filter((item) => item?.visibleToPatient !== false && ["approved", "clinician-reviewed", "shared"].includes(item?.reviewStatus));
+  const providerDots = bodyMapDots(releasedHealthBlueprint(currentDashboard?.healthBlueprint));
+  if (!mapping || !["clinician-reviewed", "completed", "approved", "ready-to-share"].includes(mapping.status)) return providerDots;
+  return [...providerDots, ...(mapping.items || [])].filter((item) => item?.visibleToPatient !== false && ["approved", "clinician-reviewed", "shared"].includes(item?.reviewStatus));
 }
 
 function mappingMatches(item, systemId, programId) {
@@ -882,6 +888,35 @@ function populateInsight(target, item) {
   const head = node("div", "selected-insight-head");
   head.append(node("span", "insight-eyebrow", item.kind || "Blueprint connection"), node("span", "chip", formatStatus(item.status || "shared")));
   target.append(head, node("h4", "", item.label));
+  const area = item.bodyAreaId ? findBodyArea(item.bodyAreaId) : null;
+  if (area) {
+    const side = area.paired && ["left", "right"].includes(item.bodySide) ? `${item.bodySide} side` : "";
+    target.append(node("p", "insight-area", `Area: ${area.label}${side ? `, ${side}` : ""}`));
+  }
+  const labs = patientWatchedLabs(item.watchedLabs);
+  if (labs.length) {
+    const block = node("div", "insight-labs");
+    block.append(node("span", "insight-eyebrow", "Labs your provider is watching"));
+    const list = node("ul");
+    labs.forEach((lab) => {
+      const row = node("li");
+      row.append(node("strong", "", lab.name));
+      if (lab.value) row.append(node("span", "insight-lab-value", [lab.value, lab.unit].filter(Boolean).join(" ")));
+      if (lab.goal) row.append(node("span", "insight-lab-goal", `Goal: ${lab.goal}`));
+      if (lab.collectedOn) row.append(node("span", "insight-lab-date", `Drawn ${formatLabDate(lab.collectedOn)}`));
+      list.append(row);
+    });
+    block.append(list);
+    target.append(block);
+  }
+  const goal = typeof item.goal === "string" ? item.goal.trim().slice(0, 240) : "";
+  if (goal) {
+    const goalBlock = node("div", "insight-goal");
+    goalBlock.append(node("span", "insight-eyebrow", "Your goal"), node("strong", "", goal));
+    target.append(goalBlock);
+  }
+  const note = typeof item.providerNote === "string" ? item.providerNote.trim().slice(0, 400) : "";
+  if (note) target.append(node("p", "insight-note", note));
   if (item.physiologicalConnection) target.append(node("p", "", item.physiologicalConnection));
   if (item.intervention) {
     const intervention = node("div", "intervention-connection");
@@ -944,7 +979,58 @@ function renderAtlasPopover(item, system, items) {
   popover.scrollIntoView({ block: "center", behavior: "auto" });
 }
 
+function formatLabDate(value) {
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function pictureFileName(source) {
+  return String(source || "").split(/[?#]/)[0].split("/").pop();
+}
+
+// Places a provider-picked dot by its named body area on the picture that is
+// showing. Returns null when this picture has no spot for that area.
+function areaLayerPosition(areaId, systemId, side = "both") {
+  const area = findBodyArea(areaId);
+  const system = sharedSystems.find((entry) => entry.id === systemId);
+  if (!area || !system) return null;
+  const asset = systemAsset(system);
+  const onPicture = areaPicturePosition(asset, area.id, side);
+  if (!onPicture) return null;
+  const image = $("active-system-image");
+  const layer = $("atlas-callouts");
+  const ready = image && layer && !image.hidden && image.complete && image.naturalWidth > 0 && pictureFileName(image.currentSrc || image.src) === pictureFileName(asset);
+  const placed = ready
+    ? picturePointToLayer(
+      onPicture,
+      { naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, box: { left: image.offsetLeft, top: image.offsetTop, width: image.offsetWidth, height: image.offsetHeight } },
+      { left: layer.offsetLeft, top: layer.offsetTop, width: layer.offsetWidth, height: layer.offsetHeight },
+    )
+    : null;
+  return placed ? { ...placed, areaId: area.id } : { ...onPicture, areaId: area.id, pending: true };
+}
+
+function placeAreaMarkers() {
+  const system = sharedSystems.find((entry) => entry.id === activeSystemId);
+  if (!system) return;
+  document.querySelectorAll(".atlas-callout[data-area-id]").forEach((marker) => {
+    const position = areaLayerPosition(marker.dataset.areaId, system.id, marker.dataset.areaSide);
+    if (!position || position.pending) {
+      marker.hidden = true;
+      return;
+    }
+    marker.style.left = `${position.x}%`;
+    marker.style.top = `${position.y}%`;
+    marker.dataset.side = position.x > 55 ? "left" : "right";
+    marker.hidden = false;
+  });
+}
+
 function mappingPosition(item, systemId) {
+  if (item.bodyAreaId) {
+    const areaPosition = areaLayerPosition(item.bodyAreaId, systemId, item.bodySide);
+    if (areaPosition) return areaPosition;
+  }
   const position = item.markers?.[systemId] || item.marker;
   if (!position || !Number.isFinite(Number(position.x)) || !Number.isFinite(Number(position.y))) return null;
   return { x: Math.min(94, Math.max(6, Number(position.x))), y: Math.min(88, Math.max(10, Number(position.y))) };
@@ -964,6 +1050,11 @@ function renderSystemMappings(system) {
     marker.style.top = `${position.y}%`;
     marker.dataset.side = position.x > 55 ? "left" : "right";
     marker.dataset.mappingId = item.id;
+    if (position.areaId) {
+      marker.dataset.areaId = position.areaId;
+      marker.dataset.areaSide = item.bodySide || "both";
+      marker.hidden = Boolean(position.pending);
+    }
     marker.setAttribute("aria-label", `${item.label}: open Blueprint connection`);
     marker.setAttribute("aria-pressed", String(item.id === activeMappingId));
     marker.setAttribute("aria-controls", "atlas-popover");
@@ -1034,7 +1125,11 @@ function selectSystem(id, immediate = false) {
     image.src = asset.startsWith("/") ? asset : `./assets/${asset}`;
     image.alt = `${system.name} anatomy selected in your Health Blueprint`;
     prepareTransparentImage(image);
-    image.addEventListener("load", () => image.classList.remove("is-changing"), { once: true });
+    image.addEventListener("load", () => {
+      image.classList.remove("is-changing");
+      placeAreaMarkers();
+    }, { once: true });
+    if (image.complete && image.naturalWidth > 0) placeAreaMarkers();
   };
   if (immediate) applyImage();
   else {
@@ -1457,6 +1552,54 @@ function signOut() {
   location.reload();
 }
 
+function capturePendingInvite() {
+  const url = new URL(location.href);
+  const token = url.searchParams.get("invite");
+  if (token === null) return false;
+  url.searchParams.delete("invite");
+  // Take the link token out of the address bar and history right away.
+  history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  if (!INVITE_TOKEN_PATTERN.test(token)) return false;
+  sessionStorage.setItem(PENDING_INVITE_KEY, token);
+  return true;
+}
+
+function showInviteNotice(message, state) {
+  const notice = $("invite-notice");
+  notice.textContent = message;
+  notice.dataset.state = state;
+  notice.hidden = false;
+}
+
+async function openPendingInvite() {
+  const invite = sessionStorage.getItem(PENDING_INVITE_KEY);
+  if (!invite || isLocalPreview) return;
+  // One try per link: the token leaves this browser before the check runs.
+  sessionStorage.removeItem(PENDING_INVITE_KEY);
+  try {
+    const response = await fetch("/api/patient-portal/invite", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionStorage.getItem(SESSION_KEY) || ""}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ invite }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "We couldn't open your link right now.");
+    if (!body.usable) {
+      showInviteNotice(body.message || "This link has expired or doesn't match this account.", "unusable");
+      return;
+    }
+    if (body.destination === "nutrition-intelligence") {
+      showInviteNotice("Your care team sent you the nutrition questionnaire. It's below, and you can save and finish later.", "usable");
+      const section = $("nutrition-intelligence");
+      section.scrollIntoView({ block: "start" });
+      $("nutrition-intelligence-title").setAttribute("tabindex", "-1");
+      $("nutrition-intelligence-title").focus({ preventScroll: true });
+    }
+  } catch (error) {
+    showInviteNotice(error.message || "We couldn't open your link right now.", "unusable");
+  }
+}
+
 function openRequestedCarePage(dashboard) {
   // Only this fixed internal destination is accepted; never redirect to arbitrary query URLs.
   const requested = new URLSearchParams(location.search).get("next") || "";
@@ -1470,6 +1613,7 @@ function openRequestedCarePage(dashboard) {
     return;
   }
   renderDashboard(dashboard);
+  void openPendingInvite();
 }
 
 $("login-form").addEventListener("submit", submitLogin);
@@ -1495,9 +1639,17 @@ $("nutrition-submit-button").addEventListener("click", () => saveNutritionIntake
 document.querySelectorAll("[data-print-blueprint]").forEach((button) => button.addEventListener("click", printReleasedBlueprint));
 document.querySelectorAll("[data-open-dialog]").forEach((button) => button.addEventListener("click", () => openDialog(button.dataset.openDialog)));
 document.querySelectorAll("[data-close-dialog]").forEach((button) => button.addEventListener("click", () => closeDialog(button)));
+let areaResizeFrame = 0;
+window.addEventListener("resize", () => {
+  window.cancelAnimationFrame(areaResizeFrame);
+  areaResizeFrame = window.requestAnimationFrame(placeAreaMarkers);
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && atlasPopoverOpen) closeAtlasPopover(true);
 });
+
+const hasPendingInvite = capturePendingInvite();
 
 if (isLocalPreview) {
   renderDashboard(previewDashboard());
@@ -1508,4 +1660,6 @@ if (isLocalPreview) {
     setStatus(error.message || "Please sign in again.");
   });
 }
-
+if (hasPendingInvite && !isLocalPreview && !sessionStorage.getItem(SESSION_KEY)) {
+  setStatus("Sign in to open what your care team sent you.");
+}

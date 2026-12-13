@@ -3,11 +3,13 @@ import { Header } from './components/Header'
 import { SiteFooter } from './components/SiteFooter'
 import { useTriage } from './components/useTriage'
 import { HubPage } from './pages/HubPage'
+import { LegalPage } from './pages/LegalPage'
 import { NewPatientsPage } from './pages/NewPatientsPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { useHashRoute } from './lib/useHashRoute'
 import { useHubContent } from './lib/useHubContent'
 import { useTheme } from './lib/useTheme'
+import { LEGAL_PAGES, isLegalSlug } from './data/legal'
 
 export default function App() {
   const { page, navigate } = useHashRoute()
@@ -54,6 +56,8 @@ export default function App() {
         />
       ) : page === 'new-patients' ? (
         <NewPatientsPage onBack={() => navigate('hub')} />
+      ) : isLegalSlug(page) ? (
+        <LegalPage content={LEGAL_PAGES[page]} onBack={() => navigate('hub')} />
       ) : (
         <ResourcesPage onBack={() => navigate('hub')} />
       )}

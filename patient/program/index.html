@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#102232">
+  <link rel="manifest" href="/patient/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/patient/assets/app-icon-192.png">
+  <link rel="apple-touch-icon" href="/patient/assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="myBHW">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Program page · Your BHW Care Space</title>
   <link rel="stylesheet" href="../styles.css">
 </head>
@@ -17,6 +24,7 @@
     </div>
   </header>
   <main id="main" class="shell">
+    <aside id="install-tip" class="install-tip" role="note" hidden></aside>
     <section id="loading" class="card detail-loading" role="status">Opening your secure program page…</section>
     <section id="gate" class="card gate-card" hidden></section>
     <section id="care-view" hidden>
@@ -26,5 +34,6 @@
   </main>
   <footer class="site-footer">BHW Medical Group · Your program page is part of your secure BHW care space.</footer>
   <script type="module" src="../detail-app.mjs"></script>
+  <script type="module" src="/patient/app-install.mjs"></script>
 </body>
 </html>

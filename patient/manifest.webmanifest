@@ -1,0 +1,19 @@
+{
+  "id": "/patient/",
+  "name": "myBHW · BHW Care Connect",
+  "short_name": "myBHW",
+  "description": "Your private BHW care space: check-ins, your Health Blueprint, medication help, and updates from your care team.",
+  "start_url": "/patient/",
+  "scope": "/patient/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f5f2",
+  "theme_color": "#f8f6f1",
+  "lang": "en",
+  "categories": ["health", "medical"],
+  "icons": [
+    { "src": "/patient/assets/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/patient/assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/patient/assets/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
