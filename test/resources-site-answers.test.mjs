@@ -68,3 +68,43 @@ test("Meet the care team shows as coming soon, not a dead link", async () => {
   assert.doesNotMatch(footer, /href: '#'/);
   assert.match(footer, /Coming soon/);
 });
+
+test("every linked new patient form, Spanish packet and release form included, is a real PDF", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { FORMS, NEW_PATIENT_PACKET_ES_HREF, RELEASE_OF_INFO_HREF } = await import("../app/src/data/newPatient.ts");
+  const hrefs = FORMS.filter((f) => f.href).map((f) => f.href);
+  assert.ok(hrefs.includes(NEW_PATIENT_PACKET_ES_HREF), "Spanish packet is offered");
+  assert.ok(hrefs.includes(RELEASE_OF_INFO_HREF), "release form is offered");
+  for (const href of hrefs) {
+    const bytes = readFileSync(new URL(`../app/public${href}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", href);
+  }
+  const sliding = FORMS.find((f) => /Sliding-fee/.test(f.label));
+  assert.equal(sliding.href, undefined, "sliding-fee form stays coming soon until we have it");
+});
+
+test("every English and Spanish form in the form library links to a real PDF, and every PDF in forms is linked", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { FORMS, FORM_LIBRARY } = await import("../app/src/data/newPatient.ts");
+  const linked = new Set();
+  for (const f of FORMS) {
+    if (f.href) linked.add(f.href);
+    if (f.fillHref) linked.add(f.fillHref);
+  }
+  for (const item of FORM_LIBRARY) {
+    assert.ok(item.en || item.es, `${item.label} has at least one language`);
+    for (const v of [item.en, item.es]) {
+      if (!v) continue;
+      assert.ok(v.print || v.fill, `${item.label} has a file`);
+      for (const href of [v.print, v.fill].filter(Boolean)) linked.add(href);
+    }
+  }
+  for (const href of linked) {
+    const bytes = readFileSync(new URL(`../app/public${href}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", href);
+  }
+  const onDisk = readdirSync(new URL("../app/public/forms", import.meta.url)).map((n) => `/forms/${n}`);
+  for (const file of onDisk) assert.ok(linked.has(file), `${file} is linked from the page`);
+  const spanish = FORM_LIBRARY.filter((f) => f.es);
+  assert.ok(spanish.length >= 8, "Spanish versions offered");
+});
