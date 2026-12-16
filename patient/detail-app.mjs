@@ -6,7 +6,7 @@ import {
   visiblePrograms,
   visibleSystems,
 } from "./page-registry.mjs";
-import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref } from "./portal-data.mjs";
+import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, viewingLinkedChild } from "./portal-data.mjs";
 import { CHECKIN_PROGRAM_IDS } from "./vitals-form.mjs?v=checkin-bridge-2";
 
 const $ = (id) => document.getElementById(id);
@@ -212,6 +212,12 @@ function renderProgram(dashboard, entry) {
   systems.append(related);
   grid.append(services, systems);
 
+  if (viewingLinkedChild()) {
+    const note = node("section", "card content-card");
+    note.append(node("p", "eyebrow", "Parent view"), node("p", "", "Check-ins for your child go through the office for now. Switch back to your own record to use your check-in."));
+    $("page-content").append(hero, grid, note);
+    return;
+  }
   const tools = node("section", "card content-card");
   tools.append(node("p", "eyebrow", "Your program tools"), node("h2", "", `Check in with ${entry.name}`));
   tools.append(node("p", "", "Use the secure check-in connected to this program. Your answers save to BHW Health Core only after you choose Save."));

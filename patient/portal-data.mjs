@@ -1,6 +1,8 @@
 import { PROGRAMS, SYSTEMS } from "./page-registry.mjs?v=interactive-atlas-1";
 
 export const SESSION_KEY = "bhw_pt_session";
+// Which record a parent is viewing: "self" or an opaque parent-link key.
+export const RECORD_KEY = "bhw_pt_record";
 
 const isLocalHost = ["localhost", "127.0.0.1"].includes(location.hostname);
 const isNetlifyDraftHost = /^[a-z0-9-]+--bhw-care-connect\.netlify\.app$/i.test(location.hostname);
@@ -420,20 +422,92 @@ export function previewDashboard() {
 
 let dashboardPromise;
 
+// The records this sign-in may view, and which one is on screen.
+export const portalRecords = { viewing: null, records: [] };
+
+function storedRecordKey() {
+  const key = sessionStorage.getItem(RECORD_KEY) || "";
+  return key === "self" || /^GL-[a-f0-9]{12}$/.test(key) ? key : "";
+}
+
+export function viewingLinkedChild() {
+  return portalRecords.viewing?.accessType === "proxy" || /^GL-/.test(storedRecordKey());
+}
+
+export function switchPortalRecord(key) {
+  if (key === "self" || /^GL-[a-f0-9]{12}$/.test(String(key || ""))) sessionStorage.setItem(RECORD_KEY, key);
+  else sessionStorage.removeItem(RECORD_KEY);
+  dashboardPromise = null;
+}
+
+// Made-up family for the preview only: the synthetic patient and one synthetic child.
+const PREVIEW_CHILD_KEY = "GL-000000000000";
+function previewRecords(key) {
+  const records = [
+    { key: "self", name: "Synthetic", accessType: "self" },
+    { key: PREVIEW_CHILD_KEY, name: "Synthetic Child", accessType: "proxy", relationship: "parent" },
+  ];
+  const viewing = records.find((record) => record.key === key) || records[0];
+  return { viewing, records };
+}
+
+export function previewChildDashboard() {
+  const dashboard = previewDashboard();
+  return {
+    ...dashboard,
+    patient: {
+      ...dashboard.patient,
+      preferredName: "Synthetic Child",
+      firstName: "Synthetic Child",
+      lastName: "Patient",
+      bhwPatientId: "BHW0000",
+      dateOfBirth: "2018-05-01",
+      email: "",
+      phone: "",
+      insurance: (dashboard.patient.insurance || []).map((plan) => ({ ...plan, subscriberRelationship: "Child" })),
+    },
+    healthBlueprint: null,
+    plan: null,
+    labs: [],
+    labReports: [],
+    medications: [],
+    supplements: [],
+    requests: [],
+  };
+}
+
+async function fetchDashboard(token, key) {
+  const url = key ? `/api/patient-portal/dashboard?record=${encodeURIComponent(key)}` : "/api/patient-portal/dashboard";
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  });
+  const body = await response.json().catch(() => ({}));
+  return { response, body };
+}
+
 export async function loadPortalDashboard() {
   if (dashboardPromise) return dashboardPromise;
   dashboardPromise = (async () => {
-    if (isLocalPreview) return previewDashboard();
+    if (isLocalPreview) {
+      const choice = previewRecords(storedRecordKey());
+      Object.assign(portalRecords, choice);
+      return choice.viewing.accessType === "proxy" ? previewChildDashboard() : previewDashboard();
+    }
     const token = sessionStorage.getItem(SESSION_KEY);
     if (!token) throw new Error("SIGN_IN_REQUIRED");
-    const response = await fetch("/api/patient-portal/dashboard", {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-    });
-    const body = await response.json().catch(() => ({}));
+    const key = storedRecordKey();
+    let { response, body } = await fetchDashboard(token, key);
+    if (key && (response.status === 403 || response.status === 400)) {
+      // The chosen record is no longer available (for example, a link ended).
+      sessionStorage.removeItem(RECORD_KEY);
+      ({ response, body } = await fetchDashboard(token, ""));
+    }
     if (!response.ok || !body.dashboard) {
       if (response.status === 401 || response.status === 403) sessionStorage.removeItem(SESSION_KEY);
       throw new Error(body.error || "The care space could not be loaded.");
     }
+    portalRecords.viewing = body.viewing || { key: "self", name: "", accessType: "self" };
+    portalRecords.records = Array.isArray(body.records) ? body.records : [portalRecords.viewing];
     return body.dashboard;
   })();
   try {

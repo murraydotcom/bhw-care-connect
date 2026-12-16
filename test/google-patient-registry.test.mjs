@@ -40,7 +40,7 @@ test("Google registry adapter sends only verified contact and DOB with its separ
       return Response.json({ ok: true, patient: { bhwPatientId: "BHW0000", preferredName: "Synthetic", portalAuthorization: AUTHORIZATION } });
     },
   });
-  assert.deepEqual(match, { bhwPatientId: "BHW0000", preferredName: "Synthetic", portalAuthorization: AUTHORIZATION });
+  assert.deepEqual(match, { bhwPatientId: "BHW0000", preferredName: "Synthetic", portalAuthorization: AUTHORIZATION, linkedRecords: [] });
   assert.equal(captured.url, "https://operations.synthetic.test/v1/patient-identity/resolve");
   assert.equal(captured.options.headers.Authorization, "Bearer synthetic-identity-secret");
   assert.equal(captured.options.headers["X-BHW-Client-Id"], "care-connect");
