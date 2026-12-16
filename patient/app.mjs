@@ -19,6 +19,7 @@ import {
   releasedHealthBlueprint,
 } from "./health-blueprint-contract.mjs?v=care-connect-1";
 import { CHECKIN_PROGRAM_IDS, createVitalsSubmitHandler } from "./vitals-form.mjs?v=checkin-bridge-2";
+import { mountPollenCard } from "./pollen-card.mjs?v=pollen-1";
 
 const auth = { mode: "email", sent: false, methodId: null };
 const PREVIEW_STATE_KEY = "bhw_patient_blueprint_preview_state_v2";
@@ -1499,6 +1500,7 @@ function renderDashboard(dashboard) {
   renderMedications(dashboard.medications);
   renderRequests(dashboard.requests);
   reflectPersistence();
+  void mountPollenCard($("pollen-today"), { preview: isLocalPreview });
   $("login-view").hidden = true;
   $("dashboard-view").hidden = false;
   messagingView?.clear();
