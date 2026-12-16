@@ -220,3 +220,27 @@ test("while a parent views a child's record, actions that save to the parent's o
   assert.match(css, /body\[data-viewing="proxy"\] #patient-messages/);
   assert.match(detail, /viewingLinkedChild\(\)[\s\S]{0,200}Check-ins for your child go through the office/);
 });
+
+test("a teen's limited link carries through sign-in to Health Core, and the portal tells the parent some care is private", async () => {
+  const teen = childLink({ accessLevel: "teen-limited", linkId: "GL-abcdefabcdef", bhwPatientId: "BHW0002", preferredName: "Synthetic Teen" });
+  const parentOnly = await resolveGooglePatientIdentity({ email: "parent@example.test", dateOfBirth: "1985-02-03" }, {
+    environment: { OPERATIONS_CLOUD_API_URL: "https://operations.synthetic.test", CARE_CONNECT_PATIENT_IDENTITY_SECRET: "synthetic-identity-secret" },
+    fetchImpl: async () => Response.json({ ok: true, patient: { bhwPatientId: "", linkedRecords: [teen, childLink({ linkId: "GL-999999999999", bhwPatientId: "BHW0003", accessLevel: "everything" })] } }),
+  });
+  assert.deepEqual(parentOnly.linkedRecords.map((record) => [record.bhwPatientId, record.accessLevel]), [["BHW0002", "teen-limited"]]);
+
+  const calls = [];
+  const handler = createPatientPortalHandler({
+    environment: ENV,
+    fetchImpl: async (url, options) => {
+      calls.push({ url, claims: decode(options.headers.Authorization.replace("Bearer ", "")) });
+      return Response.json({ ok: true, dashboard: { schemaVersion: "bhw.patient-portal.v1", viewScope: "teen-limited", patient: { preferredName: "Synthetic" } } });
+    },
+    now: () => NOW,
+  });
+  const token = sessionToken({ bhwPatientId: null, patientName: "Synthetic", proxyLinks: parentOnly.linkedRecords });
+  const body = await (await handler(request(token, "GL-abcdefabcdef"))).json();
+  assert.equal(calls[0].claims.accessLevel, "teen-limited");
+  assert.equal(body.viewing.scope, "teen-limited");
+  assert.match(readFileSync(new URL("../patient/app.mjs", import.meta.url), "utf8"), /some care stays private between them and their provider/);
+});

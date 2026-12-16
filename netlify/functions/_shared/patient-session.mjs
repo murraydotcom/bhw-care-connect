@@ -25,7 +25,7 @@ export function sessionProxyLink(link, now = Date.now()) {
   const bhwPatientId = String(link.bhwPatientId || "");
   const valid = link.schemaVersion === GUARDIAN_LINK_SCHEMA_VERSION
     && link.accessType === "proxy"
-    && link.accessLevel === "full"
+    && ["full", "teen-limited"].includes(link.accessLevel)
     && /^GL-[a-f0-9]{12}$/.test(String(link.linkId || ""))
     && /^BHW\d{4}$/.test(bhwPatientId)
     && GUARDIAN_RELATIONSHIPS.includes(link.relationship)

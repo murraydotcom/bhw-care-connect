@@ -108,7 +108,10 @@ export function createPatientPortalHandler({
         if (response.status === 404) return json(404, { ok: false, error: "Your dashboard is not ready yet." });
         return json(502, { ok: false, error: "The patient dashboard could not be loaded." });
       }
-      return json(200, { ok: true, dashboard: body.dashboard, viewing, records });
+      // Health Core marks a teen's limited view; the portal tells the parent.
+      const shownAs = viewing.accessType === "proxy" && body.dashboard.viewScope === "teen-limited"
+        ? { ...viewing, scope: "teen-limited" } : viewing;
+      return json(200, { ok: true, dashboard: body.dashboard, viewing: shownAs, records });
     } catch {
       return json(502, { ok: false, error: "The patient dashboard could not be loaded." });
     }

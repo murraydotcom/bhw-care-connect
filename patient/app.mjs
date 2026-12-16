@@ -3,7 +3,7 @@ import { returnedLabPanels, renderVisitSummaries } from './visit-handoffs.mjs?v=
 import { renderBlueprintTasks } from './blueprint-tasks.mjs';
 import { areaPicturePosition, bodyMapDots, findBodyArea, patientWatchedLabs, picturePointToLayer } from "./body-areas.mjs?v=provider-dots-2";
 import { getProgramSystemContext, resolveProgramId, visiblePrograms, visibleSystems } from "./page-registry.mjs?v=interactive-atlas-1";
-import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, portalRecords, switchPortalRecord, viewingLinkedChild } from "./portal-data.mjs?v=parent-switch-1";
+import { SESSION_KEY, formatStatus, isLocalPreview, loadPortalDashboard, node, patientHref, portalRecords, switchPortalRecord, viewingLinkedChild } from "./portal-data.mjs?v=parent-switch-2";
 import {
   collectNutritionQuestionnaire,
   handleNutritionQuestionnaireAction,
@@ -1409,6 +1409,7 @@ function printReleasedBlueprint() {
   window.print();
 }
 
+const TEEN_LIMITED_NOTE = "For teens, some care stays private between them and their provider, so this view shows part of their record.";
 const CHILD_UPDATES_NOTE = "Switch back to your own record to make changes. Updates for your child go through the office for now.";
 
 function renderRecordSwitcher() {
@@ -1436,7 +1437,8 @@ function renderRecordSwitcher() {
   }
   target.append(heading, choices);
   if (proxy) {
-    const banner = node("p", "record-switcher-banner", `You're viewing ${viewing.name || "your child"}'s record as their parent. ${CHILD_UPDATES_NOTE.replace("Switch back to your own record to make changes. ", "")}`);
+    const teenNote = viewing.scope === "teen-limited" ? ` ${TEEN_LIMITED_NOTE}` : "";
+    const banner = node("p", "record-switcher-banner", `You're viewing ${viewing.name || "your child"}'s record as their parent. ${CHILD_UPDATES_NOTE.replace("Switch back to your own record to make changes. ", "")}${teenNote}`);
     banner.setAttribute("role", "status");
     target.append(banner);
     const self = records.find((record) => record.accessType === "self");

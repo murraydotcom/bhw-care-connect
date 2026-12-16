@@ -100,13 +100,17 @@ const GUARDIAN_RELATIONSHIPS = ["parent", "legal-guardian", "authorized-caregive
 
 // A parent's access to a linked child's record. Every field must be present and
 // current, or the record is dropped (never trusted partially).
+// "full" is for a child under 13; "teen-limited" leaves a teen's confidential
+// care out. Health Core decides the view from the child's age either way.
+const GUARDIAN_ACCESS_LEVELS = ["full", "teen-limited"];
+
 function validGuardianLink(record, now) {
   if (!record || typeof record !== "object") return null;
   const bhwPatientId = String(record.bhwPatientId || "").toUpperCase();
   const endsAt = new Date(record.endsAt).getTime();
   const valid = record.schemaVersion === GUARDIAN_LINK_SCHEMA_VERSION
     && record.accessType === "proxy"
-    && record.accessLevel === "full"
+    && GUARDIAN_ACCESS_LEVELS.includes(record.accessLevel)
     && /^GL-[a-f0-9]{12}$/.test(String(record.linkId || ""))
     && /^BHW\d{4}$/.test(bhwPatientId)
     && GUARDIAN_RELATIONSHIPS.includes(record.relationship)
@@ -122,7 +126,7 @@ function validGuardianLink(record, now) {
   return {
     schemaVersion: GUARDIAN_LINK_SCHEMA_VERSION,
     accessType: "proxy",
-    accessLevel: "full",
+    accessLevel: record.accessLevel,
     linkId: record.linkId,
     bhwPatientId,
     preferredName: String(record.preferredName || "Child").trim().slice(0, 100) || "Child",
