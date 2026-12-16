@@ -1706,3 +1706,40 @@ body[data-viewing="proxy"] [data-checkin-link],
 body[data-viewing="proxy"] .portal-homebar-actions a[href="/bhw-care-card.html"],
 body[data-viewing="proxy"] #patient-messages,
 body[data-viewing="proxy"] #nutrition-intelligence { display: none !important; }
+
+/* Pollen today (myBHW home) */
+.pollen-card { margin: 0 0 18px; padding: 20px 22px; display: grid; gap: 12px; }
+.pollen-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.pollen-card-head .eyebrow { margin: 0 0 4px; }
+.pollen-card-head h2 { margin: 0; font-size: 1.5rem; }
+.pollen-card-area { margin: 0; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 13px; }
+.pollen-status { margin: 0; color: var(--muted); font-size: 14px; }
+.pollen-status:empty { display: none; }
+.pollen-headline { margin: 0; font-size: 1.15rem; color: var(--ink); }
+.pollen-headline strong { font-family: var(--font-display); font-size: 1.6rem; margin-right: 4px; }
+.pollen-headline[data-level="3"] strong { color: var(--warning, #9a6b12); }
+.pollen-headline[data-level="4"] strong,
+.pollen-headline[data-level="5"] strong { color: var(--danger, #9b4a2f); }
+.pollen-types { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pollen-type { display: grid; grid-template-columns: 4.5rem 1fr 6.5rem; align-items: center; gap: 12px; font-size: 15px; }
+.pollen-type-name { font-weight: 600; color: var(--ink-strong, var(--ink)); }
+.pollen-type-level { color: var(--muted); text-align: right; }
+.pollen-meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.pollen-pip { height: 10px; border-radius: 999px; background: var(--linen, #f0eadd); border: 1px solid var(--border); }
+.pollen-pip[data-on="1"], .pollen-pip[data-on="2"] { background: var(--sage, #7f9a7a); border-color: transparent; }
+.pollen-pip[data-on="3"] { background: var(--warning, #c9a24a); border-color: transparent; }
+.pollen-pip[data-on="4"], .pollen-pip[data-on="5"] { background: var(--danger, #b0603f); border-color: transparent; }
+.pollen-plants, .pollen-guidance { margin: 0; font-size: 15px; color: var(--ink); line-height: 1.5; }
+.pollen-guidance { padding: 12px 14px; border-radius: var(--radius-small); background: var(--sage-quiet, rgba(127, 154, 122, .12)); }
+.pollen-outlook { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; }
+.pollen-outlook li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-small); font-size: 13px; color: var(--muted); }
+.pollen-outlook strong { font-size: 15px; color: var(--ink); }
+.pollen-area { margin: 0; }
+.pollen-attribution { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 12px; color: var(--muted); }
+.google-maps-text { font-family: Roboto, Arial, sans-serif; font-weight: 400; font-style: normal; font-size: 12px; color: #5E5E5E; white-space: nowrap; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .google-maps-text { color: #FFFFFF; }
+}
+@media (max-width: 520px) {
+  .pollen-type { grid-template-columns: 4rem 1fr 5.5rem; gap: 8px; font-size: 14px; }
+}

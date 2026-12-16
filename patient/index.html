@@ -16,7 +16,7 @@
   <title>myBHW | BHW Care Connect</title>
   <link rel="stylesheet" href="./fonts/bhw-playfair-display.css?v=care-connect-1">
   <link rel="stylesheet" href="./opal-ironstone-tokens.css?v=health-core-1">
-  <link rel="stylesheet" href="./styles.css?v=parent-switch-3">
+  <link rel="stylesheet" href="./styles.css?v=pollen-1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to your care space</a>
@@ -83,6 +83,7 @@
       </div>
 
       <nav class="portal-section-nav" aria-label="myBHW sections">
+        <a href="#pollen-today">Pollen</a>
         <a href="#health-profile">Health profile</a>
         <a href="#health-blueprint">Health Blueprint</a>
         <a href="#nutrition-intelligence">Nutrition</a>
@@ -91,6 +92,15 @@
         <a href="#care-team-updates">Care updates</a>
         <a href="#patient-messages">Messages</a>
       </nav>
+
+      <section id="pollen-today" class="card pollen-card" aria-labelledby="pollen-title" data-state="loading">
+        <header class="pollen-card-head">
+          <div><p class="eyebrow">For your allergies</p><h2 id="pollen-title">Pollen today</h2></div>
+          <p class="pollen-card-area">Baltimore area</p>
+        </header>
+        <p class="pollen-status" data-pollen-status role="status" aria-live="polite">Checking today&rsquo;s pollen levels&hellip;</p>
+        <div data-pollen-body></div>
+      </section>
 
       <div class="notice portal-notice">Your Health Blueprint contains medical guidance shared by your BHW clinician. If your symptoms or circumstances change, contact BHW before changing your care plan. For urgent symptoms, call 911. For a mental health crisis, call or text 988.</div>
 
@@ -372,7 +382,7 @@
   <section id="released-blueprint-print" class="blueprint-print" aria-label="Printable released Health Blueprint"></section>
   <footer class="site-footer">BHW Medical Group · 2131 Maryland Ave, Baltimore, MD 21218 · 443.762.5343</footer>
   <script defer src="../assets/bhw-transparent-anatomy.js?v=4"></script>
-  <script type="module" src="./app.mjs?v=parent-switch-3"></script>
+  <script type="module" src="./app.mjs?v=pollen-1"></script>
   <script type="module" src="/patient/app-install.mjs"></script>
 </body>
 </html>
