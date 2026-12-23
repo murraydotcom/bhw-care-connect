@@ -18,6 +18,8 @@ function environmentFromNetlify() {
   return {
     SESSION_SECRET: value("SESSION_SECRET"),
     HEALTH_CORE_API_URL: value("HEALTH_CORE_API_URL"),
+    // Optional: send only the nutrition questionnaire to a separate Health Core version.
+    NUTRITION_HEALTH_CORE_API_URL: value("NUTRITION_HEALTH_CORE_API_URL"),
     CARE_CONNECT_PATIENT_TOKEN_SECRET: value("CARE_CONNECT_PATIENT_TOKEN_SECRET"),
   };
 }
@@ -36,7 +38,7 @@ function healthCoreBaseUrl(value) {
 const text = (value, max = 240) => String(value ?? "").trim().slice(0, max);
 
 function authContext(request, env, now) {
-  const baseUrl = healthCoreBaseUrl(env.HEALTH_CORE_API_URL);
+  const baseUrl = healthCoreBaseUrl(env.NUTRITION_HEALTH_CORE_API_URL || env.HEALTH_CORE_API_URL);
   if (!env.SESSION_SECRET || !env.CARE_CONNECT_PATIENT_TOKEN_SECRET || !baseUrl) {
     return { error: json(503, { ok: false, error: "The nutrition questionnaire is not available right now." }) };
   }
