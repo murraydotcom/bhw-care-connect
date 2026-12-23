@@ -166,3 +166,51 @@ test("nutrition bridge fails closed for missing auth, invalid sessions, configur
   assert.equal((await missing(new Request(url, { headers: headers() }))).status, 503);
   assert.equal(calls, 0);
 });
+
+test("Care Connect sends only the questionnaire to a separate Health Core address when one is set", async () => {
+  let captured;
+  const handler = createPatientNutritionIntakeHandler({
+    environment: { ...ENV, NUTRITION_HEALTH_CORE_API_URL: "https://nutrition-pilot.health-core.synthetic.test/" },
+    now: () => NOW,
+    fetchImpl: async (upstreamUrl, options) => {
+      captured = { upstreamUrl, options };
+      return Response.json({ ok: true, questionnaire: { version: "1.4.0", questions: [] }, intake: null });
+    },
+  });
+  const response = await handler(new Request(url, { headers: headers() }));
+  assert.equal(response.status, 200);
+  assert.equal(captured.upstreamUrl, "https://nutrition-pilot.health-core.synthetic.test/v1/patient-portal/BHW0000/nutrition-intake");
+});
+
+test("Care Connect relays the questionnaire through the operations service when switched on", async () => {
+  let captured;
+  const handler = createPatientNutritionIntakeHandler({
+    environment: {
+      ...ENV,
+      NUTRITION_VIA_OPERATIONS: "true",
+      OPERATIONS_CLOUD_API_URL: "https://operations.synthetic.test/",
+      CARE_CONNECT_PATIENT_IDENTITY_SECRET: "synthetic-identity-secret",
+    },
+    now: () => NOW,
+    fetchImpl: async (upstreamUrl, options) => {
+      captured = { upstreamUrl, options };
+      return Response.json({ ok: true, questionnaire: { version: "1.4.0", questions: [] }, intake: null });
+    },
+  });
+  const response = await handler(new Request(url, { headers: headers() }));
+  assert.equal(response.status, 200);
+  assert.equal(captured.upstreamUrl, "https://operations.synthetic.test/v1/health-core-relay/patient-portal/BHW0000/nutrition-intake");
+  assert.equal(captured.options.headers["X-BHW-Relay-Authorization"], "Bearer synthetic-identity-secret");
+  assert.equal(captured.options.headers["X-BHW-Client-Id"], "care-connect");
+  assert.match(captured.options.headers.Authorization, /^Bearer \S+/);
+});
+
+test("Care Connect relay stays closed without the identity secret", async () => {
+  const handler = createPatientNutritionIntakeHandler({
+    environment: { ...ENV, NUTRITION_VIA_OPERATIONS: "true", OPERATIONS_CLOUD_API_URL: "https://operations.synthetic.test/" },
+    now: () => NOW,
+    fetchImpl: async () => { throw new Error("should not be called"); },
+  });
+  const response = await handler(new Request(url, { headers: headers() }));
+  assert.equal(response.status, 503);
+});
