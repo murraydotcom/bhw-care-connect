@@ -20,6 +20,12 @@ function environmentFromNetlify() {
     HEALTH_CORE_API_URL: value("HEALTH_CORE_API_URL"),
     // Optional: send only the nutrition questionnaire to a separate Health Core version.
     NUTRITION_HEALTH_CORE_API_URL: value("NUTRITION_HEALTH_CORE_API_URL"),
+    // Optional: "true" sends the questionnaire through the operations service,
+    // which relays it to Health Core with its own Google identity.
+    NUTRITION_VIA_OPERATIONS: value("NUTRITION_VIA_OPERATIONS"),
+    OPERATIONS_CLOUD_API_URL: value("OPERATIONS_CLOUD_API_URL"),
+    CARE_CONNECT_PATIENT_IDENTITY_SECRET: value("CARE_CONNECT_PATIENT_IDENTITY_SECRET"),
+    CARE_CONNECT_CLIENT_ID: value("CARE_CONNECT_CLIENT_ID"),
     CARE_CONNECT_PATIENT_TOKEN_SECRET: value("CARE_CONNECT_PATIENT_TOKEN_SECRET"),
   };
 }
@@ -37,9 +43,17 @@ function healthCoreBaseUrl(value) {
 
 const text = (value, max = 240) => String(value ?? "").trim().slice(0, max);
 
+function viaOperations(env) {
+  return String(env.NUTRITION_VIA_OPERATIONS || "").trim().toLowerCase() === "true";
+}
+
 function authContext(request, env, now) {
-  const baseUrl = healthCoreBaseUrl(env.NUTRITION_HEALTH_CORE_API_URL || env.HEALTH_CORE_API_URL);
-  if (!env.SESSION_SECRET || !env.CARE_CONNECT_PATIENT_TOKEN_SECRET || !baseUrl) {
+  const relay = viaOperations(env);
+  const baseUrl = relay
+    ? healthCoreBaseUrl(env.OPERATIONS_CLOUD_API_URL)
+    : healthCoreBaseUrl(env.NUTRITION_HEALTH_CORE_API_URL || env.HEALTH_CORE_API_URL);
+  if (!env.SESSION_SECRET || !env.CARE_CONNECT_PATIENT_TOKEN_SECRET || !baseUrl
+    || (relay && !env.CARE_CONNECT_PATIENT_IDENTITY_SECRET)) {
     return { error: json(503, { ok: false, error: "The nutrition questionnaire is not available right now." }) };
   }
   const sessionToken = text(request.headers.get("authorization"), 5000).replace(/^Bearer\s+/i, "");
@@ -47,7 +61,7 @@ function authContext(request, env, now) {
   if (!session) return { error: json(401, { ok: false, error: "Please sign in again." }) };
   if (!session.bhwPatientId) return { error: json(409, { ok: false, error: "Your patient profile is not linked yet." }) };
   const upstreamToken = signHealthCorePatientToken(session, env.CARE_CONNECT_PATIENT_TOKEN_SECRET, now());
-  return { baseUrl, session, upstreamToken };
+  return { baseUrl, session, upstreamToken, relay };
 }
 
 function patientSubmission(value = {}) {
@@ -104,8 +118,18 @@ export function createPatientNutritionIntakeHandler({
     const env = typeof environment === "function" ? environment() : environment;
     const context = authContext(request, env, now);
     if (context.error) return context.error;
-    const path = `${context.baseUrl}/v1/patient-portal/${encodeURIComponent(context.session.bhwPatientId)}/nutrition-intake`;
-    const headers = { Authorization: `Bearer ${context.upstreamToken}`, Accept: "application/json" };
+    const patientPath = `/patient-portal/${encodeURIComponent(context.session.bhwPatientId)}/nutrition-intake`;
+    const path = context.relay
+      ? `${context.baseUrl}/v1/health-core-relay${patientPath}`
+      : `${context.baseUrl}/v1${patientPath}`;
+    const headers = {
+      Authorization: `Bearer ${context.upstreamToken}`,
+      Accept: "application/json",
+      ...(context.relay ? {
+        "X-BHW-Relay-Authorization": `Bearer ${env.CARE_CONNECT_PATIENT_IDENTITY_SECRET}`,
+        "X-BHW-Client-Id": String(env.CARE_CONNECT_CLIENT_ID || "care-connect"),
+      } : {}),
+    };
 
     try {
       if (request.method === "GET") {
