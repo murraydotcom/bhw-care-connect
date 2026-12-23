@@ -1706,3 +1706,12 @@ body[data-viewing="proxy"] [data-checkin-link],
 body[data-viewing="proxy"] .portal-homebar-actions a[href="/bhw-care-card.html"],
 body[data-viewing="proxy"] #patient-messages,
 body[data-viewing="proxy"] #nutrition-intelligence { display: none !important; }
+
+/* A care-team link that opens only the nutrition questionnaire. */
+body.invite-only #dashboard-view > :not(#invite-notice):not(#nutrition-intelligence):not(.portal-homebar) { display: none !important; }
+body.invite-only .portal-homebar .welcome-lockup h1,
+body.invite-only .portal-homebar .welcome-lockup .eyebrow,
+body.invite-only .portal-homebar .portal-intro,
+body.invite-only .portal-homebar .portal-metadata,
+body.invite-only #printable-blueprint-link,
+body.invite-only .portal-homebar-actions a.portal-signout { display: none !important; }
