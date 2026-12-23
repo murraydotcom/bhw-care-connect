@@ -1596,7 +1596,14 @@ async function submitLogin(event) {
     if (!response.ok || !body.token) throw new Error(body.error || "That code did not match.");
     sessionStorage.setItem(SESSION_KEY, body.token);
     switchPortalRecord("");
-    openRequestedCarePage(await loadPortalDashboard());
+    let dashboard;
+    try {
+      dashboard = await loadPortalDashboard();
+    } catch (error) {
+      if (await openInviteOnly()) return;
+      throw error;
+    }
+    openRequestedCarePage(dashboard);
   } catch (error) {
     setStatus(error.message || "Please try again.");
   } finally {
@@ -1659,7 +1666,7 @@ async function openPendingInvite() {
     if (!response.ok || body.ok !== true) throw new Error(body.error || "We couldn't open your link right now.");
     if (!body.usable) {
       showInviteNotice(body.message || "This link has expired or doesn't match this account.", "unusable");
-      return;
+      return false;
     }
     if (body.destination === "nutrition-intelligence") {
       showInviteNotice("Your care team sent you the nutrition questionnaire. It's below, and you can save and finish later.", "usable");
@@ -1667,10 +1674,27 @@ async function openPendingInvite() {
       section.scrollIntoView({ block: "start" });
       $("nutrition-intelligence-title").setAttribute("tabindex", "-1");
       $("nutrition-intelligence-title").focus({ preventScroll: true });
+      return true;
     }
+    return false;
   } catch (error) {
     showInviteNotice(error.message || "We couldn't open your link right now.", "unusable");
+    return false;
   }
+}
+
+// When the rest of the care space can't load yet, a care-team link to the
+// nutrition questionnaire still opens on its own. The server checks the link
+// against the signed-in patient first; nothing else of the care space shows.
+async function openInviteOnly() {
+  if (isLocalPreview || !sessionStorage.getItem(PENDING_INVITE_KEY) || !sessionStorage.getItem(SESSION_KEY)) return false;
+  document.body.classList.add("portal-open", "invite-only");
+  $("login-view").hidden = true;
+  $("dashboard-view").hidden = false;
+  const opened = await openPendingInvite();
+  $("nutrition-intelligence").hidden = !opened;
+  if (opened) void loadNutritionIntake();
+  return true;
 }
 
 function openRequestedCarePage(dashboard) {
@@ -1735,7 +1759,8 @@ if (isLocalPreview) {
   loadPortalDashboard().then(renderDashboard);
 } else if (sessionStorage.getItem(SESSION_KEY)) {
   setStatus("Opening your private care space…");
-  loadPortalDashboard().then(openRequestedCarePage).catch((error) => {
+  loadPortalDashboard().then(openRequestedCarePage).catch(async (error) => {
+    if (sessionStorage.getItem(SESSION_KEY) && await openInviteOnly()) return;
     sessionStorage.removeItem(SESSION_KEY);
     setStatus(error.message || "Please sign in again.");
   });
