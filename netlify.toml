@@ -55,6 +55,11 @@
   to = "/.netlify/functions/patient-messages"
   status = 200
 
+[[redirects]]
+  from = "/api/patient-portal/invite"
+  to = "/.netlify/functions/patient-invite"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
