@@ -304,6 +304,50 @@
   white-space: nowrap;
 }
 
+.h3 {
+  margin: 28px 0 6px;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--fg-strong);
+}
+
+.h3 + .note {
+  margin-bottom: 14px;
+  max-width: 64ch;
+}
+
+.formLinks {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.formLang {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.formLangName {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
+
+@media (max-width: 560px) {
+  .form {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .formLinks {
+    align-items: flex-start;
+  }
+}
+
 /* Insurance / sliding-fee */
 .sliding {
   margin-top: 16px;
