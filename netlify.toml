@@ -60,6 +60,11 @@
   to = "/.netlify/functions/patient-invite"
   status = 200
 
+[[redirects]]
+  from = "/patient/questionnaire/staff-test"
+  to = "https://bhw-mybhw-intake-test-871579374343.us-east4.run.app/patient/questionnaire/"
+  status = 302
+
 [[headers]]
   for = "/*"
   [headers.values]
