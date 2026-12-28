@@ -8,7 +8,10 @@ const pendingCookie = '__Host-mybhw-review-challenge';
 const verifiedCookie = '__Host-mybhw-review-contact';
 const fiveMinutes = 300;
 const fifteenMinutes = 900;
-const intakePreview = 'https://bhw-mybhw-intake-test-871579374343.us-east4.run.app/patient/intake/';
+const intakeOrigin = 'https://bhw-mybhw-intake-test-871579374343.us-east4.run.app';
+const handoffPath = reviewPath+'/bridge.js';
+const handoffPurpose = 'mybhw-intake-contact-handoff';
+const validNonce = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const emailPattern = /^[^\s@]+@bhwmedical\.org$/;
 const readEmail = value => String(value || '').trim().toLowerCase();
 const escape = value => String(value || '').replace(/[&<>'"]/g, char =>
@@ -16,7 +19,7 @@ const escape = value => String(value || '').replace(/[&<>'"]/g, char =>
 const headers = {
   'Cache-Control': 'private, no-store',
   'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
@@ -57,9 +60,45 @@ const challenge = (email, options) => page('Check your email',
   form('restart', '', 'Start over', true), options);
 
 const complete = (email, options) => page('Your email is verified',
-  `<p>You’ve confirmed <strong>${escape(email)}</strong>. You can now review the sample intake.</p>
-  <p><a href="${intakePreview}">Open the sample intake preview</a></p>` + form('sign-out','','End this review',true),
+  `<p>You’ve confirmed <strong>${escape(email)}</strong>. Continue to the full intake with the fake patient.</p>
+  <button id="continue-intake" type="button">Continue to the full intake</button>
+  <p id="intake-handoff-status" role="status"></p><script src="${handoffPath}" defer></script>` +
+  form('sign-out','','End this review',true),
   options);
+
+const handoffBrowser = `
+const intakeOrigin = ${JSON.stringify(intakeOrigin)};
+const status = document.getElementById('intake-handoff-status');
+const continueButton = document.getElementById('continue-intake');
+let popup;
+continueButton.addEventListener('click', () => {
+  if (popup && !popup.closed) { popup.focus(); return; }
+  popup = window.open(intakeOrigin + '/patient/intake/contact/start', '_blank');
+  status.textContent = popup ? 'Opening the private intake…' : 'Allow the intake window to open, then try again.';
+});
+window.addEventListener('message', async event => {
+  if (event.origin !== intakeOrigin || event.source !== popup ||
+      event.data?.type !== 'mybhw-contact-ready' || !/^[a-f0-9]{64}$/.test(event.data.nonce || '')) return;
+  const nonce = event.data.nonce;
+  try {
+    const result = await fetch(${JSON.stringify(reviewPath)}, {
+      method: 'POST',
+      body: new URLSearchParams({action:'handoff',nonce}),
+      cache: 'no-store',
+    });
+    const response = await result.json();
+    if (!result.ok || typeof response.proof !== 'string') throw new Error('Review session expired');
+    popup.postMessage({type:'mybhw-contact-proof',nonce,proof:response.proof},intakeOrigin);
+    status.textContent = 'Your verified email was passed to the private intake.';
+  } catch {
+    status.textContent = 'Refresh this review. If prompted, verify your email again, then reopen the intake.';
+  }
+});
+`;
+
+function json(body,status = 200) {
+  return Response.json(body,{status,headers:{...headers,'Content-Type':'application/json'}});
+}
 
 function cookie(name, value, age) {
   return `${name}=${encodeURIComponent(value)}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}`;
@@ -97,6 +136,9 @@ export function createReviewHandler(environment = process.env, fetchImpl) {
     if (!context.user?.id || readEmail(context.user.email) !== email) {
       return page('Work-account sign-in required','<p>Open this review with the approved BHW work account.</p>',{status:403});
     }
+    if (request.method === 'GET' && url.pathname === handoffPath) {
+      return new Response(handoffBrowser,{headers:{...headers,'Content-Type':'text/javascript; charset=utf-8'}});
+    }
     const methodId = readCookie(request,pendingCookie);
     const sessionToken = readCookie(request,verifiedCookie);
     try {
@@ -112,6 +154,23 @@ export function createReviewHandler(environment = process.env, fetchImpl) {
       if (request.headers.get('origin') !== url.origin) return new Response('Open the review to continue.',{status:403,headers});
       const data = await readForm(request);
       switch (data?.get('action')) {
+        case 'handoff': {
+          const nonce = data.get('nonce');
+          if (!sessionToken || !validNonce(nonce)) return json({ok:false},401);
+          const review = await provider('/sessions/authenticate',{session_token:sessionToken});
+          if (!review.ok || !validSession(review.data,email)) return json({ok:false},401);
+          const result = await provider('/sessions/authenticate',{
+            session_token:sessionToken,
+            session_duration_minutes:5,
+            session_custom_claims:{mybhw_flow:purpose,mybhw_intake_handoff:{
+              purpose:handoffPurpose, nonce, email, audience:intakeOrigin,
+            }},
+          });
+          if (!result.ok || !validSession(result.data,email) || typeof result.data.session_jwt !== 'string') {
+            return json({ok:false},502);
+          }
+          return json({ok:true,proof:result.data.session_jwt});
+        }
         case 'send': {
           if (readEmail(data.get('email')) !== email) return start(email,{status:400,error:'Use your approved work email.'});
           if (methodId) return challenge(email);
@@ -155,6 +214,6 @@ export function createReviewHandler(environment = process.env, fetchImpl) {
 
 export default createReviewHandler();
 export const config = {
-  path: ['/patient/intake-sign-in-review','/patient/intake-sign-in-review/'],
+  path: ['/patient/intake-sign-in-review','/patient/intake-sign-in-review/','/patient/intake-sign-in-review/bridge.js'],
   rateLimit: { windowLimit: 15, windowSize: 60, aggregateBy: ['ip'], action:'rate_limit' },
 };

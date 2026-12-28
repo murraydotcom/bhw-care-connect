@@ -83,3 +83,29 @@ test('another or unverified contact cannot use a successful OTP response', async
     assert.equal(response.headers.getSetCookie().length,0);
   }
 });
+
+test('the verified review mints a short handoff proof tied to the requesting intake', async()=>{
+  const nonce = 'a'.repeat(64);
+  const boundSession = '__Host-mybhw-review-contact='+token;
+  const proof = 'signed-provider-proof';
+  let providerCalls = 0;
+  const app = createReviewHandler(env,async(url,req)=>{
+    providerCalls++;
+    assert.match(url,/\/sessions\/authenticate$/);
+    const payload = JSON.parse(req.body);
+    assert.equal(payload.session_token,token);
+    if (providerCalls === 1) return Response.json(identity);
+    assert.equal(payload.session_duration_minutes,5);
+    assert.deepEqual(payload.session_custom_claims.mybhw_intake_handoff,{
+      purpose:'mybhw-intake-contact-handoff',nonce,email,
+      audience:'https://bhw-mybhw-intake-test-871579374343.us-east4.run.app',
+    });
+    return Response.json({...identity,session_jwt:proof,session_token:token});
+  });
+  assert.equal((await app(post({action:'handoff',nonce}),context)).status,401);
+  assert.equal((await app(post({action:'handoff',nonce:'random'},{cookie:boundSession}),context)).status,401);
+  const response = await app(post({action:'handoff',nonce},{cookie:boundSession}),context);
+  assert.deepEqual(await response.json(),{ok:true,proof});
+  assert.equal(response.headers.get('cache-control'),'private, no-store');
+  assert.equal(providerCalls,2);
+});
